@@ -14,5 +14,7 @@ frontend/dist/
 data/omega_v3.db
 output/v3_study_packages/
 output/v3_batch_reports/
+deploy/certs/
+.env
 
 

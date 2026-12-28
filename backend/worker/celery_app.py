@@ -12,6 +12,7 @@ celery_app = Celery(
     "omega_sri_v3",
     broker=REDIS_URL or "memory://",
     backend=REDIS_URL or "cache+memory://",
+    include=["backend.worker.tasks"],
 )
 celery_app.conf.update(
     task_always_eager=EAGER_MODE,
@@ -20,3 +21,4 @@ celery_app.conf.update(
     result_serializer="json",
     accept_content=["json"],
 )
+

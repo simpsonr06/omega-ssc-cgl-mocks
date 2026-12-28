@@ -11,7 +11,7 @@ services:
       test: ["CMD-SHELL", "pg_isready -U omega -d omega_sri_v3"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 12
 
   redis:
     image: redis:7-alpine
@@ -19,17 +19,25 @@ services:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 6
 
   api:
     build: .
     environment:
+      OMEGA_ENV: ${OMEGA_ENV:-production}
       OMEGA_V3_DB_URL: postgresql+psycopg2://omega:${POSTGRES_PASSWORD:-change_me_in_prod}@postgres:5432/omega_sri_v3
       OMEGA_V3_SECRET_KEY: ${OMEGA_V3_SECRET_KEY:?Set OMEGA_V3_SECRET_KEY}
+      OMEGA_CORS_ORIGINS: ${OMEGA_CORS_ORIGINS:-https://localhost,http://localhost:5173}
       OMEGA_REDIS_URL: redis://redis:6379/0
       OMEGA_CELERY_EAGER: "0"
-    ports:
-      - "8000:8000"
+    volumes:
+      - shared_output:/app/output/v3_study_packages
+      - shared_reports:/app/output/v3_batch_reports
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     depends_on:
       postgres:
         condition: service_healthy
@@ -40,15 +48,34 @@ services:
     build: .
     command: celery -A backend.worker.celery_app:celery_app worker --loglevel=info
     environment:
+      OMEGA_ENV: ${OMEGA_ENV:-production}
       OMEGA_V3_DB_URL: postgresql+psycopg2://omega:${POSTGRES_PASSWORD:-change_me_in_prod}@postgres:5432/omega_sri_v3
       OMEGA_V3_SECRET_KEY: ${OMEGA_V3_SECRET_KEY:?Set OMEGA_V3_SECRET_KEY}
       OMEGA_REDIS_URL: redis://redis:6379/0
       OMEGA_CELERY_EAGER: "0"
+    volumes:
+      - shared_output:/app/output/v3_study_packages
+      - shared_reports:/app/output/v3_batch_reports
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
 
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/certs:/etc/nginx/certs:ro
+      - ./frontend/dist:/usr/share/nginx/html:ro
+    depends_on:
+      api:
+        condition: service_healthy
+
 volumes:
   pgdata:
+  shared_output:
+  shared_reports:
