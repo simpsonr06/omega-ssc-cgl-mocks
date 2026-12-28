@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -119,6 +120,9 @@ def sync_attempt_timers(db: Session, attempt: ExamAttempt, cfg: dict[str, Any], 
         db.refresh(attempt)
 
 
+_SUBMIT_LOCK = threading.Lock()
+
+
 def finalize_attempt(
     db: Session,
     attempt: ExamAttempt,
@@ -129,24 +133,27 @@ def finalize_attempt(
 ) -> AttemptResult:
     existing_res = db.query(AttemptResult).filter(AttemptResult.attempt_id == attempt.id).first()
     if existing_res:
+        if not auto:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Attempt already submitted")
         return existing_res
 
     cur_now = now or datetime.now(timezone.utc)
     locked = locked_override if locked_override is not None else [s["id"] for s in cfg["sections"]]
     new_status = "auto_submitted" if auto else "submitted"
-    updated = (
-        db.query(ExamAttempt)
-        .filter(ExamAttempt.id == attempt.id, ExamAttempt.status == "in_progress")
-        .update(
-            {
-                "status": new_status,
-                "submitted_at": cur_now,
-                "locked_sections_json": json.dumps(locked),
-            },
-            synchronize_session=False,
+    with _SUBMIT_LOCK:
+        updated = (
+            db.query(ExamAttempt)
+            .filter(ExamAttempt.id == attempt.id, ExamAttempt.status == "in_progress")
+            .update(
+                {
+                    "status": new_status,
+                    "submitted_at": cur_now,
+                    "locked_sections_json": json.dumps(locked),
+                },
+                synchronize_session=False,
+            )
         )
-    )
-    db.commit()
+        db.commit()
     if updated == 0:
         if not auto:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Attempt already submitted")
