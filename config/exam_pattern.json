@@ -1,0 +1,52 @@
+{
+  "exam_name": "SSC CGL",
+  "tier": "Tier-I",
+  "total_questions": 100,
+  "total_marks": 200,
+  "duration_minutes": 60,
+  "sectional_timer_enforced": true,
+  "marking": {
+    "correct": 2.0,
+    "wrong": -0.5,
+    "blank": 0.0
+  },
+  "sections": [
+    {
+      "id": "reasoning",
+      "display_name": "Reasoning",
+      "official_name": "General Intelligence and Reasoning",
+      "question_count": 25,
+      "marks": 50,
+      "duration_minutes": 15,
+      "question_range": [1, 25]
+    },
+    {
+      "id": "general_awareness",
+      "display_name": "General Awareness",
+      "official_name": "General Awareness",
+      "question_count": 25,
+      "marks": 50,
+      "duration_minutes": 15,
+      "question_range": [26, 50]
+    },
+    {
+      "id": "quantitative_aptitude",
+      "display_name": "Maths",
+      "official_name": "Quantitative Aptitude",
+      "question_count": 25,
+      "marks": 50,
+      "duration_minutes": 15,
+      "question_range": [51, 75]
+    },
+    {
+      "id": "english",
+      "display_name": "English",
+      "official_name": "English Comprehension",
+      "question_count": 25,
+      "marks": 50,
+      "duration_minutes": 15,
+      "question_range": [76, 100]
+    }
+  ]
+}
+

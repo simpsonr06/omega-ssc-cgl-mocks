@@ -1,0 +1,54 @@
+{
+  "modes": {
+    "MODE_1": {
+      "name": "Standard SSC Simulation",
+      "description": "Balanced paper matching historical SSC examination characteristics.",
+      "default_difficulty": "balanced",
+      "allow_fresh_generation": true,
+      "fresh_ratio": 0.5
+    },
+    "MODE_2": {
+      "name": "Difficult Paper",
+      "description": "More demanding but syllabus-compliant questions.",
+      "default_difficulty": "difficult",
+      "allow_fresh_generation": true,
+      "fresh_ratio": 0.6
+    },
+    "MODE_3": {
+      "name": "Easy-to-Moderate Paper",
+      "description": "Foundational preparation paper.",
+      "default_difficulty": "easy",
+      "allow_fresh_generation": true,
+      "fresh_ratio": 0.4
+    },
+    "MODE_4": {
+      "name": "Actual Examination Simulation",
+      "description": "Reproduces observed topic and difficulty distributions from historical evidence.",
+      "default_difficulty": "actual_exam_simulation",
+      "allow_fresh_generation": true,
+      "fresh_ratio": 0.4
+    },
+    "MODE_5": {
+      "name": "Topic-Weighted Paper",
+      "description": "Prioritizes selected topics while maintaining official 25×4 structure.",
+      "default_difficulty": "balanced",
+      "allow_fresh_generation": true,
+      "fresh_ratio": 0.5
+    },
+    "MODE_6": {
+      "name": "Completely Fresh Paper",
+      "description": "Generates new questions from verified historical archetypes without reusing existing stems.",
+      "default_difficulty": "balanced",
+      "allow_fresh_generation": true,
+      "fresh_ratio": 1.0
+    },
+    "MODE_7": {
+      "name": "PYQ-Inspired Paper",
+      "description": "Uses verified previous-year concepts with changed contexts, numbers, and constructions.",
+      "default_difficulty": "actual_exam_simulation",
+      "allow_fresh_generation": true,
+      "fresh_ratio": 0.85
+    }
+  }
+}
+

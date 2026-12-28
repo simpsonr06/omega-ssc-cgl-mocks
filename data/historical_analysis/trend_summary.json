@@ -1,0 +1,293 @@
+{
+  "cycles_analyzed": [
+    2026,
+    2025,
+    2024
+  ],
+  "total_pyq_items": 30764,
+  "note": "Observed frequencies reflect ingested Level-A/B PYQ sources only. Inferred weights apply recency decay and do not guarantee future exam composition.",
+  "observed": {
+    "english": {
+      "total_observed": 10194,
+      "topic_frequency": {
+        "General": 4162,
+        "Cloze Test & Comprehension": 2541,
+        "Fill in the Blanks": 758,
+        "Vocabulary - Antonyms": 485,
+        "Spelling Check": 480,
+        "Vocabulary - Synonyms": 355,
+        "Para-Jumbles": 351,
+        "Grammar - Error Spotting": 332,
+        "One-Word Substitution": 300,
+        "Sentence Improvement": 193,
+        "Voice & Narration": 152,
+        "Idioms & Phrases": 85
+      },
+      "subtopic_frequency": {
+        "General": 4162,
+        "5-Blank Cloze Passage": 2541,
+        "Contextual Vocabulary": 758,
+        "Direct Antonym": 485,
+        "Misspelt Word Identification": 480,
+        "Direct Synonym": 355,
+        "4-Sentence Arrangement (ABCD/PQRS)": 351,
+        "Subject-Verb Agreement": 332,
+        "General OWS": 300,
+        "Verb Form & Gerund": 193,
+        "Active/Passive Voice": 152,
+        "Figurative Idioms": 85
+      },
+      "archetype_frequency": {
+        "standard_mcq": 4162,
+        "cloze_test": 2541,
+        "fill_blank": 758,
+        "antonym": 485,
+        "spelling": 480,
+        "synonym": 355,
+        "para_jumble": 351,
+        "error_spotting": 332,
+        "one_word_substitution": 300,
+        "sentence_improvement": 193,
+        "voice_narration": 152,
+        "idiom": 85
+      },
+      "difficulty_distribution": {
+        "easy": 7916,
+        "moderate": 2278
+      },
+      "avg_estimated_solving_time_sec": 28.4,
+      "repeated_concept_clusters": 1185
+    },
+    "general_awareness": {
+      "total_observed": 12199,
+      "topic_frequency": {
+        "General": 5610,
+        "History": 1406,
+        "Polity & Constitution": 1129,
+        "Art & Culture": 1016,
+        "Current Affairs": 747,
+        "Biology": 614,
+        "Geography": 570,
+        "Economics": 488,
+        "Physics": 346,
+        "Chemistry": 248,
+        "Computer & Technology": 25
+      },
+      "subtopic_frequency": {
+        "General": 5610,
+        "Constitutional Framework": 1129,
+        "Classical Dances & Music": 1016,
+        "Awards & Sports": 747,
+        "Vitamins & Nutrition": 614,
+        "Indian Physiography & Passes": 570,
+        "Ancient India": 538,
+        "Medieval India": 514,
+        "Monetary Policy & RBI": 488,
+        "Modern India & Freedom Struggle": 354,
+        "Optics": 346,
+        "Acids, Bases & pH": 248,
+        "Keyboard Shortcuts": 25
+      },
+      "archetype_frequency": {
+        "standard_mcq": 5610,
+        "polity": 1129,
+        "art_culture": 1016,
+        "current_affairs": 747,
+        "science_biology": 614,
+        "geography": 570,
+        "history_ancient": 538,
+        "history_medieval": 514,
+        "economics": 488,
+        "history_modern": 354,
+        "science_physics": 346,
+        "science_chemistry": 248,
+        "computer_gk": 25
+      },
+      "difficulty_distribution": {
+        "easy": 10141,
+        "moderate": 2058
+      },
+      "avg_estimated_solving_time_sec": 20.0,
+      "repeated_concept_clusters": 1290
+    },
+    "quantitative_aptitude": {
+      "total_observed": 6441,
+      "topic_frequency": {
+        "Ratio, Proportion & Mixture": 1433,
+        "General": 942,
+        "Geometry": 788,
+        "Profit, Loss & Discount": 741,
+        "Number System": 410,
+        "Percentage": 401,
+        "Average": 385,
+        "Simple & Compound Interest": 374,
+        "Time & Work": 302,
+        "Time, Speed & Distance": 295,
+        "Trigonometry": 201,
+        "Algebra": 86,
+        "Mensuration": 42,
+        "Data Interpretation": 41
+      },
+      "subtopic_frequency": {
+        "Compound Ratio & Sharing": 1433,
+        "General": 942,
+        "Triangles & Centres (Incentre/Circumcentre)": 788,
+        "Marked Price & Successive Discount": 741,
+        "LCM & HCF": 410,
+        "Successive Percentage Change": 401,
+        "Error Correction Average": 385,
+        "CI-SI Difference": 374,
+        "Efficiency & Wages": 302,
+        "Trains & Relative Speed": 295,
+        "Trigonometric Identities": 201,
+        "Quadratic Equations": 86,
+        "3D Cuboid/Cube/Cylinder/Cone/Sphere": 42,
+        "Table DI": 41
+      },
+      "archetype_frequency": {
+        "ratio_mixture": 1433,
+        "standard_mcq": 942,
+        "geometry": 788,
+        "profit_loss": 741,
+        "number_system": 410,
+        "percentage": 401,
+        "average": 385,
+        "interest": 374,
+        "time_work": 302,
+        "time_speed_distance": 295,
+        "trigonometry": 201,
+        "algebra": 86,
+        "mensuration": 42,
+        "data_interpretation": 41
+      },
+      "difficulty_distribution": {
+        "easy": 2621,
+        "moderate": 2887,
+        "difficult": 933
+      },
+      "avg_estimated_solving_time_sec": 42.5,
+      "repeated_concept_clusters": 409
+    },
+    "reasoning": {
+      "total_observed": 1930,
+      "topic_frequency": {
+        "General": 795,
+        "Series": 249,
+        "Coding-Decoding": 188,
+        "Odd One Out": 139,
+        "Syllogism": 135,
+        "Blood Relations": 121,
+        "Mathematical Operations": 101,
+        "Analogy": 87,
+        "Missing Number / Matrix": 44,
+        "Venn Diagram & Sets": 30,
+        "Direction & Distance": 25,
+        "Non-Verbal Reasoning": 8,
+        "Order, Ranking & Seating": 4,
+        "Calendar & Clock": 4
+      },
+      "subtopic_frequency": {
+        "General": 795,
+        "Sentence/Word Coding": 188,
+        "Letter Series": 168,
+        "Number Classification": 139,
+        "Two-Statement Syllogism": 135,
+        "Coded Blood Relations": 121,
+        "Sign Substitution": 101,
+        "Word Analogy": 87,
+        "Number Series": 81,
+        "Grid/Table Pattern": 44,
+        "Set Arithmetic": 30,
+        "Shortest Distance": 25,
+        "Mirror/Water Image": 8,
+        "Linear Seating": 4,
+        "Day of Week": 4
+      },
+      "archetype_frequency": {
+        "standard_mcq": 795,
+        "sentence_coding": 188,
+        "letter_series": 168,
+        "odd_one_out": 139,
+        "syllogism": 135,
+        "blood_relations": 121,
+        "operator_substitution": 101,
+        "word_analogy": 87,
+        "number_series": 81,
+        "matrix_pattern": 44,
+        "venn_sets": 30,
+        "direction_distance": 25,
+        "mirror_image": 8,
+        "seating_arrangement": 4,
+        "calendar": 4
+      },
+      "difficulty_distribution": {
+        "easy": 1059,
+        "moderate": 512,
+        "difficult": 359
+      },
+      "avg_estimated_solving_time_sec": 41.4,
+      "repeated_concept_clusters": 130
+    }
+  },
+  "inferred_recency_weighted_topic_shares": {
+    "english": {
+      "General": 0.4123,
+      "Cloze Test & Comprehension": 0.2493,
+      "Fill in the Blanks": 0.0743,
+      "Spelling Check": 0.0474,
+      "Vocabulary - Antonyms": 0.045,
+      "Para-Jumbles": 0.0364,
+      "Vocabulary - Synonyms": 0.033,
+      "Grammar - Error Spotting": 0.0312,
+      "One-Word Substitution": 0.0289,
+      "Sentence Improvement": 0.0199,
+      "Voice & Narration": 0.0151,
+      "Idioms & Phrases": 0.0072
+    },
+    "general_awareness": {
+      "General": 0.4641,
+      "History": 0.1129,
+      "Polity & Constitution": 0.0929,
+      "Art & Culture": 0.0814,
+      "Current Affairs": 0.0625,
+      "Biology": 0.0494,
+      "Geography": 0.0464,
+      "Economics": 0.0397,
+      "Physics": 0.0288,
+      "Chemistry": 0.0197,
+      "Computer & Technology": 0.0021
+    },
+    "quantitative_aptitude": {
+      "Ratio, Proportion & Mixture": 0.225,
+      "General": 0.1473,
+      "Geometry": 0.1231,
+      "Profit, Loss & Discount": 0.1143,
+      "Number System": 0.0628,
+      "Percentage": 0.0624,
+      "Average": 0.0587,
+      "Simple & Compound Interest": 0.0581,
+      "Time & Work": 0.0467,
+      "Time, Speed & Distance": 0.045,
+      "Trigonometry": 0.0311,
+      "Algebra": 0.013,
+      "Mensuration": 0.0063,
+      "Data Interpretation": 0.0062
+    },
+    "reasoning": {
+      "General": 0.4359,
+      "Series": 0.1159,
+      "Coding-Decoding": 0.0908,
+      "Syllogism": 0.0718,
+      "Odd One Out": 0.0689,
+      "Blood Relations": 0.0564,
+      "Analogy": 0.0476,
+      "Mathematical Operations": 0.0469,
+      "Missing Number / Matrix": 0.0245,
+      "Venn Diagram & Sets": 0.0175,
+      "Direction & Distance": 0.0146,
+      "Non-Verbal Reasoning": 0.0047,
+      "Order, Ranking & Seating": 0.0023,
+      "Calendar & Clock": 0.0023
+    }
+  }
+}

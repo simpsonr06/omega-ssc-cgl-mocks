@@ -1,0 +1,72 @@
+{
+  "reasoning": {
+    "display_name": "Reasoning",
+    "topics": {
+      "Series": ["Letter Series", "Number Series", "Mixed Series", "Repeated Series"],
+      "Coding-Decoding": ["Letter Shift Coding", "Number/Symbol Coding", "Sentence/Word Coding", "Matrix Coding"],
+      "Analogy": ["Word Analogy", "Number Analogy", "Letter Cluster Analogy", "GK-Based Analogy"],
+      "Odd One Out": ["Number Classification", "Word Classification", "Letter Classification"],
+      "Syllogism": ["Two-Statement Syllogism", "Three-Statement Syllogism", "Possibility Syllogism"],
+      "Blood Relations": ["Coded Blood Relations", "Pointing/Puzzle Blood Relations"],
+      "Direction & Distance": ["Shortest Distance", "Shadow/Turn Direction"],
+      "Order, Ranking & Seating": ["Linear Seating", "Circular Seating", "Row Ranking", "Comparison/Order"],
+      "Mathematical Operations": ["Sign Substitution", "Custom Operator", "Equation Balancing"],
+      "Venn Diagram & Sets": ["Logical Venn Diagram", "Set Arithmetic"],
+      "Calendar & Clock": ["Day of Week", "Clock Angle/Time"],
+      "Dictionary & Word Formation": ["Dictionary Order", "Word Formation/Unscrambling"],
+      "Non-Verbal Reasoning": ["Mirror/Water Image", "Paper Folding/Cutting", "Cube & Dice", "Embedded Figure", "Figure Series", "Counting Figures"],
+      "Missing Number / Matrix": ["Grid/Table Pattern", "Circle/Triangle Pattern"]
+    }
+  },
+  "general_awareness": {
+    "display_name": "General Awareness",
+    "topics": {
+      "History": ["Ancient India", "Medieval India", "Modern India & Freedom Struggle"],
+      "Polity & Constitution": ["Constitutional Framework", "Fundamental Rights & Duties", "Parliament & Executive", "Judiciary & Writs", "Constitutional Bodies & Amendments"],
+      "Geography": ["Indian Physiography & Passes", "Rivers & Drainage", "Atmosphere & Climate", "World Geography", "Agriculture & Resources"],
+      "Economics": ["Monetary Policy & RBI", "Fiscal Policy & Budget", "Five-Year Plans & Institutions", "National Income & Banking"],
+      "Physics": ["Optics", "Mechanics & Motion", "Electricity & Magnetism", "Heat & Sound"],
+      "Chemistry": ["Acids, Bases & pH", "Metals & Non-Metals", "Everyday Chemistry", "Periodic Table"],
+      "Biology": ["Vitamins & Nutrition", "Human Physiology", "Diseases & Immunity", "Botany & Ecology"],
+      "Art & Culture": ["Classical Dances & Music", "Temples & Architecture", "Festivals & UNESCO Heritage", "Books & Authors"],
+      "Static GK": ["National Symbols", "International Organizations", "National Parks & Biosphere", "Awards & Honours", "Sports Terminology"],
+      "Computer & Technology": ["Keyboard Shortcuts", "Networking & Internet", "Digital India & Payments", "Hardware & OS"],
+      "Current Affairs": ["Awards & Oscars", "Sports Tournaments", "Appointments & Summits", "Schemes & Policies"]
+    }
+  },
+  "quantitative_aptitude": {
+    "display_name": "Maths",
+    "topics": {
+      "Number System": ["LCM & HCF", "Divisibility Rules", "Remainder Theorem", "Factors & Unit Digit", "Fractions & Decimals"],
+      "Percentage": ["Successive Percentage Change", "Population & Consumption", "Percentage Comparison"],
+      "Profit, Loss & Discount": ["Marked Price & Successive Discount", "Cost/Selling Price", "Dishonest Dealer"],
+      "Simple & Compound Interest": ["CI-SI Difference", "Installments & Rate Finding", "Split Principal SI"],
+      "Ratio, Proportion & Mixture": ["Compound Ratio & Sharing", "Alligation & Mixtures", "Partnership & Ages"],
+      "Average": ["Error Correction Average", "Group Replacement", "Weighted Average"],
+      "Time & Work": ["Efficiency & Wages", "Partial Work & Leaving", "Pipes & Cisterns"],
+      "Time, Speed & Distance": ["Trains & Relative Speed", "Boats & Streams", "Circular Track & Races"],
+      "Algebra": ["Quadratic Equations", "Surds & Reciprocal Identities", "Polynomial Identities", "Linear Equations"],
+      "Geometry": ["Triangles & Centres (Incentre/Circumcentre)", "Similarity & Congruence", "Circle Chords & Tangents", "Polygons & Angles"],
+      "Mensuration": ["2D Area & Inscribed/Circumscribed Circles", "3D Cuboid/Cube/Cylinder/Cone/Sphere"],
+      "Trigonometry": ["Trigonometric Identities", "Heights & Distances", "Standard Angles"],
+      "Data Interpretation": ["Table DI", "Bar Graph DI", "Pie Chart DI", "Line Graph DI"]
+    }
+  },
+  "english": {
+    "display_name": "English",
+    "topics": {
+      "Grammar - Error Spotting": ["Subject-Verb Agreement", "Tense & Conditionals", "Prepositions & Conjunctions", "Modifiers & Articles"],
+      "Sentence Improvement": ["Verb Form & Gerund", "Indirect Question Word Order", "Phrase Replacement"],
+      "Vocabulary - Synonyms": ["Direct Synonym", "Contextual Synonym"],
+      "Vocabulary - Antonyms": ["Direct Antonym", "Contextual Antonym"],
+      "One-Word Substitution": ["Governance & People", "Traits & Professions", "General OWS"],
+      "Idioms & Phrases": ["Figurative Idioms", "Phrasal Verbs"],
+      "Spelling Check": ["Misspelt Word Identification", "Correctly Spelt Word"],
+      "Fill in the Blanks": ["Contextual Vocabulary", "Fixed Prepositions"],
+      "Voice & Narration": ["Active/Passive Voice", "Direct/Indirect Speech"],
+      "Para-Jumbles": ["4-Sentence Arrangement (ABCD/PQRS)"],
+      "Cloze Test & Comprehension": ["5-Blank Cloze Passage", "Reading Comprehension Passage"]
+    }
+  }
+}
+

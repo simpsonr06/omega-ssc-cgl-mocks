@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "total_questions": 150,
+  "module_counts": {
+    "mathematical_abilities": 30,
+    "reasoning": 30,
+    "english": 45,
+    "general_awareness": 25,
+    "computer_knowledge": 20
+  },
+  "stats_prob_count": 4,
+  "rc_group_count": 2,
+  "cloze_group_count": 1,
+  "intra_paper_duplicates": 0,
+  "tier1_overlap_count": 0,
+  "question_errors": [],
+  "critical_failures": []
+}
