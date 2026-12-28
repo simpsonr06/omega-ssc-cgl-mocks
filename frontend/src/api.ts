@@ -83,11 +83,13 @@ export const api = {
   createPortalUser: (body: { email: string; full_name: string; password: string; role: "faculty" | "student" }) =>
     req<any>("/api/v1/portal/users", { method: "POST", body: JSON.stringify(body) }),
   listBatches: () => req<any[]>("/api/v1/portal/batches"),
-  createBatch: (body: { name: string; code: string }) =>
+  createBatch: (body: { name: string; code: string; faculty_user_id?: number | null }) =>
     req<any>("/api/v1/portal/batches", { method: "POST", body: JSON.stringify(body) }),
+  updateBatch: (batchId: string, body: { name?: string; is_archived?: boolean }) =>
+    req<any>(`/api/v1/portal/batches/${batchId}`, { method: "PATCH", body: JSON.stringify(body) }),
   enrollStudents: (batchId: string, studentIds: number[]) =>
     req<any>(`/api/v1/portal/batches/${batchId}/enroll`, { method: "POST", body: JSON.stringify({ student_ids: studentIds }) }),
-  assignToBatch: (batchId: string, body: { assignment_type: "exam" | "study_topic"; paper_id?: string; study_topic?: string }) =>
+  assignToBatch: (batchId: string, body: { assignment_type: "exam" | "study_topic"; paper_id?: string; study_topic?: string; due_at?: string | null }) =>
     req<any>(`/api/v1/portal/batches/${batchId}/assignments`, { method: "POST", body: JSON.stringify(body) }),
   batchPerformance: (batchId: string) => req<any>(`/api/v1/portal/batches/${batchId}/performance`),
   triggerBatchReportAsync: (batchId: string) => req<any>(`/api/v1/portal/batches/${batchId}/report-async`, { method: "POST" }),

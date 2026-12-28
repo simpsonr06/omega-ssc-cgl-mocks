@@ -166,11 +166,20 @@ def list_portal_users(
     return [{"id": u.id, "email": u.email, "full_name": u.full_name, "role": u.role, "is_active": u.is_active} for u in q.all()]
 
 
+def _get_authorized_batch(db: Session, batch_id: str, user: User) -> Batch:
+    b = db.get(Batch, batch_id)
+    if not b or b.tenant_id != user.tenant_id:
+        raise HTTPException(status_code=404, detail="Batch not found")
+    if user.role == "faculty" and b.faculty_user_id != user.id:
+        raise HTTPException(status_code=403, detail="Batch is not assigned to this faculty member")
+    return b
+
+
 @router.post("/batches", status_code=status.HTTP_201_CREATED)
 def create_batch(
     req: CreateBatchReq,
     db: Session = Depends(get_db),
-    user: User = Depends(require_roles("institute_admin", "faculty")),
+    user: User = Depends(require_roles("institute_admin")),
 ) -> dict[str, Any]:
     sub = db.query(TenantSubscription).filter(TenantSubscription.tenant_id == user.tenant_id).first()
     cur_cnt = db.query(Batch).filter(Batch.tenant_id == user.tenant_id, Batch.is_archived.is_(False)).count()
@@ -187,13 +196,13 @@ def create_batch(
         tenant_id=user.tenant_id,
         name=req.name.strip(),
         code=req.code.strip().upper(),
-        faculty_user_id=req.faculty_user_id or (user.id if user.role == "faculty" else None),
+        faculty_user_id=req.faculty_user_id,
     )
     db.add(b)
     db.commit()
     db.refresh(b)
     log_audit(db, user.tenant_id, user.id, "batch_created", "batch", b.id, {"code": b.code})
-    return {"id": b.id, "name": b.name, "code": b.code, "is_archived": b.is_archived}
+    return {"id": b.id, "name": b.name, "code": b.code, "is_archived": b.is_archived, "faculty_user_id": b.faculty_user_id}
 
 
 @router.get("/batches")
@@ -201,7 +210,10 @@ def list_batches(
     db: Session = Depends(get_db),
     user: User = Depends(require_roles("institute_admin", "faculty")),
 ) -> list[dict[str, Any]]:
-    rows = db.query(Batch).filter(Batch.tenant_id == user.tenant_id).order_by(Batch.created_at.desc()).all()
+    q = db.query(Batch).filter(Batch.tenant_id == user.tenant_id)
+    if user.role == "faculty":
+        q = q.filter(Batch.faculty_user_id == user.id)
+    rows = q.order_by(Batch.created_at.desc()).all()
     return [{"id": b.id, "name": b.name, "code": b.code, "is_archived": b.is_archived, "faculty_user_id": b.faculty_user_id} for b in rows]
 
 
@@ -210,11 +222,9 @@ def update_batch(
     batch_id: str,
     req: UpdateBatchReq,
     db: Session = Depends(get_db),
-    user: User = Depends(require_roles("institute_admin", "faculty")),
+    user: User = Depends(require_roles("institute_admin")),
 ) -> dict[str, Any]:
-    b = db.get(Batch, batch_id)
-    if not b or b.tenant_id != user.tenant_id:
-        raise HTTPException(status_code=404, detail="Batch not found")
+    b = _get_authorized_batch(db, batch_id, user)
     if req.name is not None:
         b.name = req.name.strip()
     if req.is_archived is not None:
@@ -230,9 +240,7 @@ def enroll_students(
     db: Session = Depends(get_db),
     user: User = Depends(require_roles("institute_admin", "faculty")),
 ) -> dict[str, Any]:
-    b = db.get(Batch, batch_id)
-    if not b or b.tenant_id != user.tenant_id:
-        raise HTTPException(status_code=404, detail="Batch not found")
+    _get_authorized_batch(db, batch_id, user)
 
     enrolled = 0
     already = 0
@@ -258,9 +266,7 @@ def create_assignment(
     db: Session = Depends(get_db),
     user: User = Depends(require_roles("institute_admin", "faculty")),
 ) -> dict[str, Any]:
-    b = db.get(Batch, batch_id)
-    if not b or b.tenant_id != user.tenant_id:
-        raise HTTPException(status_code=404, detail="Batch not found")
+    _get_authorized_batch(db, batch_id, user)
     a = BatchAssignment(
         id=uuid.uuid4().hex[:16],
         tenant_id=user.tenant_id,
@@ -275,7 +281,14 @@ def create_assignment(
     db.commit()
     db.refresh(a)
     log_audit(db, user.tenant_id, user.id, "batch_assignment_created", "batch_assignment", a.id, {"paper_id": req.paper_id})
-    return {"id": a.id, "batch_id": a.batch_id, "assignment_type": a.assignment_type, "paper_id": a.paper_id, "study_topic": a.study_topic}
+    return {
+        "id": a.id,
+        "batch_id": a.batch_id,
+        "assignment_type": a.assignment_type,
+        "paper_id": a.paper_id,
+        "study_topic": a.study_topic,
+        "due_at": a.due_at.isoformat() if a.due_at else None,
+    }
 
 
 @router.get("/student/assignments")
@@ -307,9 +320,7 @@ def batch_performance(
     db: Session = Depends(get_db),
     user: User = Depends(require_roles("institute_admin", "faculty")),
 ) -> dict[str, Any]:
-    b = db.get(Batch, batch_id)
-    if not b or b.tenant_id != user.tenant_id:
-        raise HTTPException(status_code=404, detail="Batch not found")
+    b = _get_authorized_batch(db, batch_id, user)
     return compute_batch_performance(db, b)
 
 
@@ -319,9 +330,7 @@ def batch_report_pdf(
     db: Session = Depends(get_db),
     user: User = Depends(require_roles("institute_admin", "faculty")),
 ):
-    b = db.get(Batch, batch_id)
-    if not b or b.tenant_id != user.tenant_id:
-        raise HTTPException(status_code=404, detail="Batch not found")
+    b = _get_authorized_batch(db, batch_id, user)
     perf = compute_batch_performance(db, b)
     out_path = settings.engine_root / "output" / "v3_batch_reports" / f"tenant_{user.tenant_id}" / f"BATCH_REPORT_{b.id}.pdf"
     render_batch_report_pdf(perf, out_path)
@@ -334,9 +343,7 @@ def trigger_batch_report_async(
     db: Session = Depends(get_db),
     user: User = Depends(require_roles("institute_admin", "faculty")),
 ) -> dict[str, Any]:
-    b = db.get(Batch, batch_id)
-    if not b or b.tenant_id != user.tenant_id:
-        raise HTTPException(status_code=404, detail="Batch not found")
+    _get_authorized_batch(db, batch_id, user)
     job = enqueue_batch_report_job(db, user.tenant_id, user.id, batch_id)
     return {"job_id": job.id, "job_key": job.job_key, "status": job.status, "artifact_path": job.artifact_path}
 
@@ -351,3 +358,4 @@ def get_job_status(
     if not job or job.tenant_id != user.tenant_id:
         raise HTTPException(status_code=404, detail="Job not found")
     return {"job_id": job.id, "status": job.status, "retries": job.retries, "artifact_path": job.artifact_path, "error": job.error_message}
+

@@ -45,19 +45,40 @@ export default function App() {
   const [batchPerf, setBatchPerf] = useState<any>(null);
   const [newBatchName, setNewBatchName] = useState("");
   const [newBatchCode, setNewBatchCode] = useState("");
+  const [newBatchFaculty, setNewBatchFaculty] = useState<string>("");
+  const [instFaculty, setInstFaculty] = useState<any[]>([]);
+  const [newUserEmail, setNewUserEmail] = useState("");
+  const [newUserName, setNewUserName] = useState("");
+  const [newUserPw, setNewUserPw] = useState("");
+  const [newUserRole, setNewUserRole] = useState<"student" | "faculty">("student");
+  const [enrollSel, setEnrollSel] = useState<Record<string, string>>({});
+  const [assignPaperSel, setAssignPaperSel] = useState<Record<string, string>>({});
+  const [assignDueSel, setAssignDueSel] = useState<Record<string, string>>({});
+  const [portalMsg, setPortalMsg] = useState<string | null>(null);
   const [adminData, setAdminData] = useState<any>(null);
   const qEnteredAt = useRef<number>(Date.now());
+
+  async function routeByRole(u: any) {
+    if (u?.role === "super_admin") {
+      await openAdminPortal();
+    } else if (u?.role === "institute_admin" || u?.role === "faculty") {
+      await openInstitutePortal();
+    } else {
+      const activeAttempt = localStorage.getItem("omega_v3_active_attempt");
+      if (activeAttempt) {
+        await resumeAttempt(activeAttempt);
+      } else {
+        await loadCatalog();
+      }
+    }
+  }
 
   useEffect(() => {
     if (!getToken()) return;
     api.me()
       .then((u) => {
         setUser(u);
-        const activeAttempt = localStorage.getItem("omega_v3_active_attempt");
-        if (activeAttempt) {
-          return resumeAttempt(activeAttempt);
-        }
-        return loadCatalog();
+        return routeByRole(u);
       })
       .catch(() => {
         setToken(null);
@@ -78,10 +99,19 @@ export default function App() {
   }
 
   async function openInstitutePortal() {
-    const [d, b, st] = await Promise.all([api.portalDashboard(), api.listBatches(), api.portalUsers("student")]);
+    setErr(null);
+    const [d, b, st, fac, p] = await Promise.all([
+      api.portalDashboard(),
+      api.listBatches(),
+      api.portalUsers("student"),
+      api.portalUsers("faculty"),
+      api.listPapers(),
+    ]);
     setInstDash(d);
     setBatches(b);
     setInstStudents(st);
+    setInstFaculty(fac);
+    setPapers(p);
     setBatchPerf(null);
     setView("institute");
   }
@@ -159,7 +189,7 @@ export default function App() {
           : await api.login({ email, password });
       setToken(res.access_token);
       setUser(res.user);
-      await loadCatalog();
+      await routeByRole(res.user);
     } catch (ex: any) {
       setErr(ex.message);
     }
@@ -666,50 +696,131 @@ export default function App() {
   }
 
   if (view === "institute" && instDash) {
+    const isAdmin = user?.role === "institute_admin";
     return (
       <>
         <div className="topbar">
-          <div className="brand">OMEGA SRI <span>INSTITUTE</span> · {user?.role}</div>
-          <button className="btn" onClick={() => loadCatalog()}>← Exam Library</button>
+          <div className="brand">
+            OMEGA SRI <span>{isAdmin ? "INSTITUTE ADMIN" : "FACULTY PORTAL"}</span> · {user?.full_name}
+          </div>
+          <button className="btn" onClick={() => { setToken(null); setUser(null); setView("auth"); }}>Sign Out</button>
         </div>
         <div className="container">
+          {err && <div className="card" style={{ borderColor: "var(--bad)", color: "var(--bad)" }}>{err}</div>}
+          {portalMsg && <div className="card" style={{ borderColor: "var(--ok)", color: "var(--ok)" }}>{portalMsg}</div>}
           <div className="grid-4" style={{ marginBottom: 16 }}>
             <div className="stat-box"><div className="stat-val">{instDash.students_count}</div><div className="stat-lbl">Students</div></div>
             <div className="stat-box"><div className="stat-val">{instDash.faculty_count}</div><div className="stat-lbl">Faculty</div></div>
             <div className="stat-box"><div className="stat-val">{instDash.active_batches_count}</div><div className="stat-lbl">Active Batches</div></div>
             <div className="stat-box"><div className="stat-val">{instDash.completed_attempts_count}</div><div className="stat-lbl">Completed Attempts</div></div>
           </div>
-          <div className="card">
-            <h3 style={{ marginTop: 0 }}>Create Batch</h3>
-            <div style={{ display: "flex", gap: 8 }}>
-              <input placeholder="Batch Name" value={newBatchName} onChange={(e) => setNewBatchName(e.target.value)} />
-              <input placeholder="Code (e.g. CGL26-A)" value={newBatchCode} onChange={(e) => setNewBatchCode(e.target.value)} />
-              <button className="btn btn-primary" onClick={async () => {
-                if (!newBatchName || !newBatchCode) return;
-                await api.createBatch({ name: newBatchName, code: newBatchCode });
-                setNewBatchName(""); setNewBatchCode("");
-                await openInstitutePortal();
-              }}>Create</button>
+
+          {isAdmin && (
+            <div className="grid-2">
+              <div className="card">
+                <h3 style={{ marginTop: 0 }}>Create Faculty / Student Account</h3>
+                <input placeholder="Full Name" value={newUserName} onChange={(e) => setNewUserName(e.target.value)} />
+                <input type="email" placeholder="Email" value={newUserEmail} onChange={(e) => setNewUserEmail(e.target.value)} />
+                <input type="password" placeholder="Temporary Password (>= 6 chars)" value={newUserPw} onChange={(e) => setNewUserPw(e.target.value)} />
+                <select value={newUserRole} onChange={(e) => setNewUserRole(e.target.value as "student" | "faculty")}>
+                  <option value="student">Student</option>
+                  <option value="faculty">Faculty</option>
+                </select>
+                <button className="btn btn-primary" onClick={async () => {
+                  setErr(null); setPortalMsg(null);
+                  try {
+                    const created = await api.createPortalUser({ email: newUserEmail, full_name: newUserName, password: newUserPw, role: newUserRole });
+                    setPortalMsg(`Created ${created.role}: ${created.email}`);
+                    setNewUserEmail(""); setNewUserName(""); setNewUserPw("");
+                    await openInstitutePortal();
+                  } catch (ex: any) { setErr(ex.message); }
+                }}>Create Account</button>
+              </div>
+
+              <div className="card">
+                <h3 style={{ marginTop: 0 }}>Create Batch</h3>
+                <input placeholder="Batch Name" value={newBatchName} onChange={(e) => setNewBatchName(e.target.value)} />
+                <input placeholder="Code (e.g. CGL26-A)" value={newBatchCode} onChange={(e) => setNewBatchCode(e.target.value)} />
+                <select value={newBatchFaculty} onChange={(e) => setNewBatchFaculty(e.target.value)}>
+                  <option value="">Assign Faculty (Optional)</option>
+                  {instFaculty.map((f) => <option key={f.id} value={f.id}>{f.full_name} ({f.email})</option>)}
+                </select>
+                <button className="btn btn-primary" onClick={async () => {
+                  if (!newBatchName || !newBatchCode) return;
+                  setErr(null); setPortalMsg(null);
+                  try {
+                    const b = await api.createBatch({ name: newBatchName, code: newBatchCode, faculty_user_id: newBatchFaculty ? Number(newBatchFaculty) : null });
+                    setPortalMsg(`Created batch ${b.code}`);
+                    setNewBatchName(""); setNewBatchCode(""); setNewBatchFaculty("");
+                    await openInstitutePortal();
+                  } catch (ex: any) { setErr(ex.message); }
+                }}>Create Batch</button>
+              </div>
             </div>
-          </div>
+          )}
+
           <div className="card">
-            <h3 style={{ marginTop: 0 }}>Batches ({batches.length})</h3>
-            <table>
-              <thead><tr><th>Name</th><th>Code</th><th>Students</th><th>Actions</th></tr></thead>
-              <tbody>
-                {batches.map((b) => (
-                  <tr key={b.id}>
-                    <td>{b.name}</td><td>{b.code}</td><td>{instStudents.length} available</td>
-                    <td style={{ display: "flex", gap: 6 }}>
-                      <button className="btn btn-primary" onClick={() => api.batchPerformance(b.id).then(setBatchPerf)}>Performance</button>
-                      <button className="btn btn-accent" onClick={() => api.assignToBatch(b.id, { assignment_type: "exam", paper_id: "tier1_s1_mock_01" })}>Assign Mock 01</button>
-                      <button className="btn" onClick={() => downloadAuthedPdf(`/api/v1/portal/batches/${b.id}/report.pdf`, `BATCH_REPORT_${b.code}.pdf`)}>Report PDF</button>
-                      <button className="btn" onClick={() => api.triggerBatchReportAsync(b.id)}>Async Report</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <h3 style={{ marginTop: 0 }}>{isAdmin ? `All Batches (${batches.length})` : `My Assigned Batches (${batches.length})`}</h3>
+            {batches.length === 0 ? <p>No batches available.</p> : (
+              <table>
+                <thead><tr><th>Batch</th><th>Enroll Student</th><th>Assign Exam &amp; Due Date</th><th>Actions</th></tr></thead>
+                <tbody>
+                  {batches.map((b) => (
+                    <tr key={b.id}>
+                      <td>
+                        <strong>{b.name}</strong> ({b.code})
+                        {b.is_archived && <div style={{ fontSize: 11, color: "var(--bad)" }}>Archived</div>}
+                      </td>
+                      <td>
+                        <select value={enrollSel[b.id] || ""} onChange={(e) => setEnrollSel({ ...enrollSel, [b.id]: e.target.value })}>
+                          <option value="">Select Student...</option>
+                          {instStudents.map((s) => <option key={s.id} value={s.id}>{s.full_name} ({s.email})</option>)}
+                        </select>
+                        <button className="btn" onClick={async () => {
+                          const sid = Number(enrollSel[b.id]);
+                          if (!sid) return;
+                          setErr(null); setPortalMsg(null);
+                          try {
+                            const res = await api.enrollStudents(b.id, [sid]);
+                            setPortalMsg(`Batch ${b.code}: enrolled=${res.enrolled}, already_enrolled=${res.already_enrolled}`);
+                          } catch (ex: any) { setErr(ex.message); }
+                        }}>Enroll</button>
+                      </td>
+                      <td>
+                        <select value={assignPaperSel[b.id] || (papers[0]?.id || "")} onChange={(e) => setAssignPaperSel({ ...assignPaperSel, [b.id]: e.target.value })}>
+                          {papers.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+                        </select>
+                        <input type="date" value={assignDueSel[b.id] || ""} onChange={(e) => setAssignDueSel({ ...assignDueSel, [b.id]: e.target.value })} />
+                        <button className="btn btn-accent" onClick={async () => {
+                          const pid = assignPaperSel[b.id] || papers[0]?.id;
+                          if (!pid) return;
+                          setErr(null); setPortalMsg(null);
+                          try {
+                            const dueIso = assignDueSel[b.id] ? `${assignDueSel[b.id]}T23:59:00Z` : null;
+                            await api.assignToBatch(b.id, { assignment_type: "exam", paper_id: pid, due_at: dueIso });
+                            setPortalMsg(`Assigned ${pid} to ${b.code}`);
+                          } catch (ex: any) { setErr(ex.message); }
+                        }}>Assign Exam</button>
+                      </td>
+                      <td style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                        <button className="btn btn-primary" onClick={() => api.batchPerformance(b.id).then(setBatchPerf)}>Performance</button>
+                        <button className="btn" onClick={() => downloadAuthedPdf(`/api/v1/portal/batches/${b.id}/report.pdf`, `BATCH_REPORT_${b.code}.pdf`)}>Report PDF</button>
+                        <button className="btn" onClick={async () => {
+                          const j = await api.triggerBatchReportAsync(b.id);
+                          setPortalMsg(`Async report job ${j.job_id}: ${j.status}`);
+                        }}>Async Report</button>
+                        {isAdmin && (
+                          <button className="btn btn-danger" onClick={async () => {
+                            await api.updateBatch(b.id, { is_archived: !b.is_archived });
+                            await openInstitutePortal();
+                          }}>{b.is_archived ? "Restore" : "Archive"}</button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
           {batchPerf && (
             <div className="card">
@@ -734,8 +845,8 @@ export default function App() {
     return (
       <>
         <div className="topbar">
-          <div className="brand">OMEGA SRI <span>SUPER ADMIN</span></div>
-          <button className="btn" onClick={() => loadCatalog()}>← Back</button>
+          <div className="brand">OMEGA SRI <span>SUPER ADMIN</span> · {user?.full_name}</div>
+          <button className="btn" onClick={() => { setToken(null); setUser(null); setView("auth"); }}>Sign Out</button>
         </div>
         <div className="container">
           <div className="grid-4" style={{ marginBottom: 16 }}>
@@ -763,16 +874,10 @@ export default function App() {
   return (
     <>
       <div className="topbar">
-        <div className="brand">OMEGA SRI <span>V3</span> · {user?.full_name}</div>
+        <div className="brand">OMEGA SRI <span>STUDENT</span> · {user?.full_name}</div>
         <div style={{ display: "flex", gap: 8 }}>
-          {(user?.role === "institute_admin" || user?.role === "faculty") && (
-            <button className="btn btn-accent" onClick={openInstitutePortal}>Institute Portal</button>
-          )}
-          {user?.role === "super_admin" && (
-            <button className="btn btn-accent" onClick={openAdminPortal}>Super Admin</button>
-          )}
           <button className="btn btn-accent" onClick={openLearningDashboard}>Learning Dashboard</button>
-          <button className="btn" onClick={() => { setToken(null); localStorage.removeItem("omega_v3_active_attempt"); setView("auth"); }}>Sign Out</button>
+          <button className="btn" onClick={() => { setToken(null); localStorage.removeItem("omega_v3_active_attempt"); setUser(null); setView("auth"); }}>Sign Out</button>
         </div>
       </div>
       <div className="container">
