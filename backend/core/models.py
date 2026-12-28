@@ -182,3 +182,73 @@ class AttemptResult(Base):
     subtopic_breakdown_json: Mapped[str] = mapped_column(Text, nullable=False)
     weakness_diagnosis_json: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class StudyPackage(Base):
+    __tablename__ = "study_packages"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    source_attempt_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    section_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    topic: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    subtopic: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    diagnosis_label: Mapped[str] = mapped_column(String(160), default="Targeted Revision", nullable=False)
+    diagnosis_confidence: Mapped[str] = mapped_column(String(32), default="medium", nullable=False)
+    package_json: Mapped[str] = mapped_column(Text, nullable=False)
+    pdf_path: Mapped[str] = mapped_column(String(400), nullable=False)
+    is_completed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class PracticeSession(Base):
+    __tablename__ = "practice_sessions"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    source_attempt_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    study_package_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    mode: Mapped[str] = mapped_column(String(32), nullable=False)
+    topic_filter: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    subtopic_filter: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    target_difficulty: Mapped[str] = mapped_column(String(32), default="balanced", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="in_progress", nullable=False)
+    total_questions: Mapped[int] = mapped_column(Integer, nullable=False)
+    correct_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    wrong_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    accuracy_pct: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    avg_time_sec: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    baseline_accuracy_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    improvement_delta_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class PracticeSessionQuestion(Base):
+    __tablename__ = "practice_session_questions"
+    __table_args__ = (UniqueConstraint("session_id", "qno", name="uq_practice_qno"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    session_id: Mapped[str] = mapped_column(ForeignKey("practice_sessions.id"), nullable=False, index=True)
+    qno: Mapped[int] = mapped_column(Integer, nullable=False)
+    source_question_id: Mapped[str] = mapped_column(String(120), nullable=False)
+    source_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    section_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    topic: Mapped[str] = mapped_column(String(120), nullable=False)
+    subtopic: Mapped[str] = mapped_column(String(120), nullable=False)
+    difficulty: Mapped[str] = mapped_column(String(32), nullable=False)
+    question_text: Mapped[str] = mapped_column(Text, nullable=False)
+    option_a: Mapped[str] = mapped_column(Text, nullable=False)
+    option_b: Mapped[str] = mapped_column(Text, nullable=False)
+    option_c: Mapped[str] = mapped_column(Text, nullable=False)
+    option_d: Mapped[str] = mapped_column(Text, nullable=False)
+    correct_answer: Mapped[str] = mapped_column(String(1), nullable=False)
+    detailed_explanation: Mapped[str] = mapped_column(Text, nullable=False)
+    selected_option: Mapped[str | None] = mapped_column(String(1), nullable=True)
+    time_spent_sec: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+

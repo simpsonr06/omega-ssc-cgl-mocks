@@ -17,6 +17,8 @@ from backend.core.auth_router import router as auth_router
 from backend.core.database import SessionLocal, init_db
 from backend.exams.loader import ensure_default_tenant, seed_existing_omega_papers, sync_exam_configs
 from backend.exams.router import router as exams_router
+from backend.practice.router import router as practice_router
+from backend.study.router import router as study_router
 
 
 def bootstrap_v3() -> None:
@@ -49,8 +51,11 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(exams_router)
 app.include_router(cbt_router)
+app.include_router(study_router)
+app.include_router(practice_router)
 
 
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "service": "omega-sri-v3"}
+
