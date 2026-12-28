@@ -1,0 +1,38 @@
+{
+  "config_id": "ssc_cgl_tier2_paper3_finance_2026_v1",
+  "version": "2026.1",
+  "exam_name": "SSC CGL",
+  "tier": "Tier-II",
+  "paper_code": "TIER2_P3_FINANCE",
+  "notification_ref": "SSC CGL 2026 Official Baseline (AAO)",
+  "total_questions": 100,
+  "total_marks": 200.0,
+  "merit_marks": 200.0,
+  "qualifying_marks": 0.0,
+  "duration_minutes": 120,
+  "sectional_timer_enforced": false,
+  "section_auto_lock": false,
+  "allow_section_back_navigation": true,
+  "sections": [
+    {
+      "id": "finance_and_accounting",
+      "title": "Part A: Finance & Accounts",
+      "question_count": 40,
+      "marks_per_correct": 2.0,
+      "negative_marks": 0.5,
+      "duration_minutes": 48,
+      "qualifying": false,
+      "question_range": [1, 40]
+    },
+    {
+      "id": "economics_and_governance",
+      "title": "Part B: Economics & Governance",
+      "question_count": 60,
+      "marks_per_correct": 2.0,
+      "negative_marks": 0.5,
+      "duration_minutes": 72,
+      "qualifying": false,
+      "question_range": [41, 100]
+    }
+  ]
+}

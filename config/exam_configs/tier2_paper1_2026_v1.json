@@ -1,0 +1,75 @@
+{
+  "config_id": "ssc_cgl_tier2_paper1_2026_v1",
+  "version": "2026.1",
+  "exam_name": "SSC CGL",
+  "tier": "Tier-II",
+  "paper_code": "TIER2_P1",
+  "notification_ref": "SSC CGL 2026 Official Baseline",
+  "total_questions": 150,
+  "total_marks": 450.0,
+  "merit_marks": 390.0,
+  "qualifying_marks": 60.0,
+  "duration_minutes": 135,
+  "sectional_timer_enforced": true,
+  "section_auto_lock": true,
+  "allow_section_back_navigation": false,
+  "session_ii_dest": {
+    "enabled": true,
+    "title": "Data Entry Speed Test (DEST)",
+    "duration_minutes": 15,
+    "qualifying": true,
+    "key_depressions_target": 2000
+  },
+  "sections": [
+    {
+      "id": "mathematical_abilities",
+      "title": "Section I · Module I: Mathematical Abilities",
+      "question_count": 30,
+      "marks_per_correct": 3.0,
+      "negative_marks": 1.0,
+      "duration_minutes": 30,
+      "qualifying": false,
+      "question_range": [1, 30]
+    },
+    {
+      "id": "reasoning",
+      "title": "Section I · Module II: Reasoning & General Intelligence",
+      "question_count": 30,
+      "marks_per_correct": 3.0,
+      "negative_marks": 1.0,
+      "duration_minutes": 30,
+      "qualifying": false,
+      "question_range": [31, 60]
+    },
+    {
+      "id": "english",
+      "title": "Section II · Module I: English Language & Comprehension",
+      "question_count": 45,
+      "marks_per_correct": 3.0,
+      "negative_marks": 1.0,
+      "duration_minutes": 40,
+      "qualifying": false,
+      "question_range": [61, 105]
+    },
+    {
+      "id": "general_awareness",
+      "title": "Section II · Module II: General Awareness",
+      "question_count": 25,
+      "marks_per_correct": 3.0,
+      "negative_marks": 1.0,
+      "duration_minutes": 20,
+      "qualifying": false,
+      "question_range": [106, 130]
+    },
+    {
+      "id": "computer_knowledge",
+      "title": "Section III · Module I: Computer Knowledge",
+      "question_count": 20,
+      "marks_per_correct": 3.0,
+      "negative_marks": 1.0,
+      "duration_minutes": 15,
+      "qualifying": true,
+      "question_range": [131, 150]
+    }
+  ]
+}

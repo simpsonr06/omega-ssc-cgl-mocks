@@ -1,0 +1,58 @@
+{
+  "config_id": "ssc_cgl_tier1_2026_v1",
+  "version": "2026.1",
+  "exam_name": "SSC CGL",
+  "tier": "Tier-I",
+  "paper_code": "TIER1",
+  "notification_ref": "SSC CGL 2026 Official Baseline",
+  "total_questions": 100,
+  "total_marks": 200.0,
+  "merit_marks": 200.0,
+  "qualifying_marks": 0.0,
+  "duration_minutes": 60,
+  "sectional_timer_enforced": true,
+  "section_auto_lock": true,
+  "allow_section_back_navigation": false,
+  "sections": [
+    {
+      "id": "reasoning",
+      "title": "General Intelligence and Reasoning",
+      "question_count": 25,
+      "marks_per_correct": 2.0,
+      "negative_marks": 0.5,
+      "duration_minutes": 15,
+      "qualifying": false,
+      "question_range": [1, 25]
+    },
+    {
+      "id": "general_awareness",
+      "title": "General Awareness",
+      "question_count": 25,
+      "marks_per_correct": 2.0,
+      "negative_marks": 0.5,
+      "duration_minutes": 15,
+      "qualifying": false,
+      "question_range": [26, 50]
+    },
+    {
+      "id": "quantitative_aptitude",
+      "title": "Quantitative Aptitude",
+      "question_count": 25,
+      "marks_per_correct": 2.0,
+      "negative_marks": 0.5,
+      "duration_minutes": 15,
+      "qualifying": false,
+      "question_range": [51, 75]
+    },
+    {
+      "id": "english",
+      "title": "English Comprehension",
+      "question_count": 25,
+      "marks_per_correct": 2.0,
+      "negative_marks": 0.5,
+      "duration_minutes": 15,
+      "qualifying": false,
+      "question_range": [76, 100]
+    }
+  ]
+}

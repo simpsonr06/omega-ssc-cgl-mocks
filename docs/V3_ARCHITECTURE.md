@@ -1,0 +1,22 @@
+# OMEGA SRI V3 — Architecture Decisions & Implementation Checklist
+
+## 1. Architecture Decisions
+1. **Modular Monolith (`backend/`):** FastAPI + SQLAlchemy (`omega_v3.db` SQLite for local dev/testing, PostgreSQL-ready via `OMEGA_V3_DB_URL`), keeping V2 `engine/` and `question_bank.db` / `tier2_question_bank.db` strictly read-only.
+2. **Versioned Exam Configs (`config/exam_configs/`):** `tier1_2026_v1.json`, `tier2_paper1_2026_v1.json`, `tier2_paper2_stats_2026_v1.json`, and `tier2_paper3_finance_2026_v1.json` decouple SSC notification rules from application code.
+3. **Server-Authoritative CBT Timers:** `ExamAttempt` stores UTC `expires_at` and `section_expires_at`; `sync_attempt_timers()` enforces section auto-locking and exam auto-submission server-side.
+4. **Atomic Concurrency-Safe Submission:** `finalize_attempt()` uses an atomic `UPDATE ... WHERE id=? AND status='in_progress'` transition so concurrent or duplicate submissions return `409 Conflict`.
+5. **Zero Answer Leakage:** `correct_answer` and `detailed_explanation` are omitted from all pre-submission CBT endpoints and only returned by `/result` after submission.
+
+## 2. Live Completion Checklist
+- [x] **Phase 0:** Complete Repository Audit (`main` @ `627116f`)
+- [x] **Stage 1 (Vertical Slice):**
+  - [x] Dedicated `v3` branch created from `main`
+  - [x] Versioned exam configs (Tier-I, Tier-II Paper I/II/III)
+  - [x] FastAPI core, PBKDF2 + HS256 JWT auth, RBAC, tenant isolation, audit logging
+  - [x] Read-only V2 mock paper seeder (`ExamPaper`, `ExamPaperQuestion`) & SVG diagram renderer
+  - [x] Server-authoritative CBT lifecycle (timers, section auto-lock, persistence, refresh recovery, mark for review, clear, submit)
+  - [x] Scoring (`+2/-0.5` & `+3/-1` Merit/Qualifying), topic/subtopic accuracy, and evidence-based weakness diagnosis (`A`–`F`)
+  - [x] React + Vite + TypeScript CBT interface & Results dashboard (`frontend/`)
+  - [x] Automated V3 CBT tests (`6/6`) + V2 acceptance suite (`36/36`) passing
+- [ ] **Stage 2 (Next after approval):** Personalized Study Material PDF Generator (`backend/study/`) + Targeted Adaptive Practice Engine (`backend/practice/`)
+- [ ] **Stage 3:** Student & Institute B2B Portals, Celery/Redis background tasks, Docker + GitHub Actions CI
