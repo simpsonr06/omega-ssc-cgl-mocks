@@ -252,3 +252,69 @@ class PracticeSessionQuestion(Base):
     selected_option: Mapped[str | None] = mapped_column(String(1), nullable=True)
     time_spent_sec: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
 
+
+class TenantSubscription(Base):
+    __tablename__ = "tenant_subscriptions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenants.id"), unique=True, nullable=False)
+    plan_name: Mapped[str] = mapped_column(String(32), default="institute_pro", nullable=False)
+    max_students: Mapped[int] = mapped_column(Integer, default=500, nullable=False)
+    max_batches: Mapped[int] = mapped_column(Integer, default=25, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class Batch(Base):
+    __tablename__ = "batches"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    code: Mapped[str] = mapped_column(String(48), nullable=False)
+    faculty_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    is_archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class BatchMembership(Base):
+    __tablename__ = "batch_memberships"
+    __table_args__ = (UniqueConstraint("batch_id", "user_id", name="uq_batch_user"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    batch_id: Mapped[str] = mapped_column(ForeignKey("batches.id"), nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    enrolled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class BatchAssignment(Base):
+    __tablename__ = "batch_assignments"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    batch_id: Mapped[str] = mapped_column(ForeignKey("batches.id"), nullable=False, index=True)
+    assigned_by_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    assignment_type: Mapped[str] = mapped_column(String(32), nullable=False)  # 'exam' | 'study_topic'
+    paper_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    study_topic: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    available_from: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class BackgroundJob(Base):
+    __tablename__ = "background_jobs"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    job_key: Mapped[str] = mapped_column(String(160), unique=True, nullable=False, index=True)
+    tenant_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    task_name: Mapped[str] = mapped_column(String(80), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False)
+    retries: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    artifact_path: Mapped[str | None] = mapped_column(String(400), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+

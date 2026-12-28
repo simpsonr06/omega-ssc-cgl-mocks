@@ -24,5 +24,10 @@
   - [x] Targeted Adaptive Practice & Retest Engine (`backend/practice/`) isolated from official CBT mock scores
   - [x] React Student Learning Dashboard, Study Viewer, and Practice/Retest runner (`frontend/`)
   - [x] End-to-end Stage 2 acceptance test (`tests/test_v3_stage2.py`) passing
-- [ ] **Stage 3 (Next after approval):** Institute B2B Portals, Batch Management, Celery/Redis background tasks, Docker + GitHub Actions CI
+- [x] **Stage 3 (Institute B2B, Background Jobs & Production Infra):**
+  - [x] Multi-tenant onboarding, RBAC (`super_admin`, `institute_admin`, `faculty`, `student`), batch CRUD/archiving, concurrent-safe enrollment, assignments, and OMEGA batch performance reports (`backend/portal/`, `backend/admin/`)
+  - [x] Celery + Redis async worker with `BackgroundJob` deduplication and retry/failure tracking (`backend/worker/`)
+  - [x] Alembic migrations (`alembic/`), `Dockerfile`, `docker-compose.yml` (PostgreSQL 16 + Redis 7), `.github/workflows/ci.yml`, and `docs/DEPLOYMENT_AND_BACKUP.md`
+  - [x] React Institute, Faculty, Super-Admin & Student Assignment portals (`frontend/`)
+  - [x] Stage 3 B2B, RBAC, isolation, async-job, and Alembic migration tests (`tests/test_v3_stage3.py`)
 

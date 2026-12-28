@@ -1,0 +1,33 @@
+name: OMEGA SRI V3 CI
+
+on:
+  push:
+    branches: [v3, main]
+  pull_request:
+    branches: [v3, main]
+
+jobs:
+  backend-and-migrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Verify Alembic migration on clean SQLite DB
+        env:
+          OMEGA_V3_DB_URL: sqlite:///./data/ci_migration_check.db
+        run: python -m alembic upgrade head
+      - name: Run V3 Stage 1-3 & V2 Acceptance Tests
+        run: pytest tests/test_v3_cbt.py tests/test_v3_stage2.py tests/test_v3_stage3.py tests/test_acceptance.py -v
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - working-directory: frontend
+        run: npm ci && npm run build

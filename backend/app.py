@@ -12,11 +12,13 @@ ENGINE_ROOT = Path(__file__).resolve().parent.parent
 if str(ENGINE_ROOT) not in sys.path:
     sys.path.insert(0, str(ENGINE_ROOT))
 
+from backend.admin.router import router as admin_router
 from backend.cbt.router import router as cbt_router
 from backend.core.auth_router import router as auth_router
 from backend.core.database import SessionLocal, init_db
 from backend.exams.loader import ensure_default_tenant, seed_existing_omega_papers, sync_exam_configs
 from backend.exams.router import router as exams_router
+from backend.portal.router import router as portal_router
 from backend.practice.router import router as practice_router
 from backend.study.router import router as study_router
 
@@ -53,6 +55,8 @@ app.include_router(exams_router)
 app.include_router(cbt_router)
 app.include_router(study_router)
 app.include_router(practice_router)
+app.include_router(portal_router)
+app.include_router(admin_router)
 
 
 @app.get("/health")

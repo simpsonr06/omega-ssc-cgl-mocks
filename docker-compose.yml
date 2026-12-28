@@ -1,0 +1,54 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: omega_sri_v3
+      POSTGRES_USER: omega
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_prod}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U omega -d omega_sri_v3"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    environment:
+      OMEGA_V3_DB_URL: postgresql+psycopg2://omega:${POSTGRES_PASSWORD:-change_me_in_prod}@postgres:5432/omega_sri_v3
+      OMEGA_V3_SECRET_KEY: ${OMEGA_V3_SECRET_KEY:?Set OMEGA_V3_SECRET_KEY}
+      OMEGA_REDIS_URL: redis://redis:6379/0
+      OMEGA_CELERY_EAGER: "0"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build: .
+    command: celery -A backend.worker.celery_app:celery_app worker --loglevel=info
+    environment:
+      OMEGA_V3_DB_URL: postgresql+psycopg2://omega:${POSTGRES_PASSWORD:-change_me_in_prod}@postgres:5432/omega_sri_v3
+      OMEGA_V3_SECRET_KEY: ${OMEGA_V3_SECRET_KEY:?Set OMEGA_V3_SECRET_KEY}
+      OMEGA_REDIS_URL: redis://redis:6379/0
+      OMEGA_CELERY_EAGER: "0"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  pgdata:

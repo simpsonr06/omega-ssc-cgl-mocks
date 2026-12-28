@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, getToken, setToken } from "./api";
 
-type View = "auth" | "catalog" | "instructions" | "cbt" | "result" | "learning" | "study_view" | "practice";
+type View = "auth" | "catalog" | "instructions" | "cbt" | "result" | "learning" | "study_view" | "practice" | "institute" | "admin";
 
 function fmtTime(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
@@ -38,6 +38,14 @@ export default function App() {
   const [studyPkg, setStudyPkg] = useState<any>(null);
   const [practiceSess, setPracticeSess] = useState<any>(null);
   const [practiceAns, setPracticeAns] = useState<Record<number, "A" | "B" | "C" | "D" | null>>({});
+  const [assigned, setAssigned] = useState<any[]>([]);
+  const [instDash, setInstDash] = useState<any>(null);
+  const [batches, setBatches] = useState<any[]>([]);
+  const [instStudents, setInstStudents] = useState<any[]>([]);
+  const [batchPerf, setBatchPerf] = useState<any>(null);
+  const [newBatchName, setNewBatchName] = useState("");
+  const [newBatchCode, setNewBatchCode] = useState("");
+  const [adminData, setAdminData] = useState<any>(null);
   const qEnteredAt = useRef<number>(Date.now());
 
   useEffect(() => {
@@ -58,10 +66,30 @@ export default function App() {
   }, []);
 
   async function loadCatalog(tier = tierFilter) {
-    const [p, h] = await Promise.all([api.listPapers(tier || undefined), api.getHistory()]);
+    const [p, h, a] = await Promise.all([
+      api.listPapers(tier || undefined),
+      api.getHistory(),
+      api.studentAssignments().catch(() => []),
+    ]);
     setPapers(p);
     setHistory(h);
+    setAssigned(a);
     setView("catalog");
+  }
+
+  async function openInstitutePortal() {
+    const [d, b, st] = await Promise.all([api.portalDashboard(), api.listBatches(), api.portalUsers("student")]);
+    setInstDash(d);
+    setBatches(b);
+    setInstStudents(st);
+    setBatchPerf(null);
+    setView("institute");
+  }
+
+  async function openAdminPortal() {
+    const [ov, tn, lg] = await Promise.all([api.adminOverview(), api.adminTenants(), api.adminAuditLogs()]);
+    setAdminData({ ov, tn, lg });
+    setView("admin");
   }
 
   async function resumeAttempt(attemptId: string) {
@@ -634,16 +662,130 @@ export default function App() {
     );
   }
 
+  if (view === "institute" && instDash) {
+    return (
+      <>
+        <div className="topbar">
+          <div className="brand">OMEGA SRI <span>INSTITUTE</span> · {user?.role}</div>
+          <button className="btn" onClick={() => loadCatalog()}>← Exam Library</button>
+        </div>
+        <div className="container">
+          <div className="grid-4" style={{ marginBottom: 16 }}>
+            <div className="stat-box"><div className="stat-val">{instDash.students_count}</div><div className="stat-lbl">Students</div></div>
+            <div className="stat-box"><div className="stat-val">{instDash.faculty_count}</div><div className="stat-lbl">Faculty</div></div>
+            <div className="stat-box"><div className="stat-val">{instDash.active_batches_count}</div><div className="stat-lbl">Active Batches</div></div>
+            <div className="stat-box"><div className="stat-val">{instDash.completed_attempts_count}</div><div className="stat-lbl">Completed Attempts</div></div>
+          </div>
+          <div className="card">
+            <h3 style={{ marginTop: 0 }}>Create Batch</h3>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input placeholder="Batch Name" value={newBatchName} onChange={(e) => setNewBatchName(e.target.value)} />
+              <input placeholder="Code (e.g. CGL26-A)" value={newBatchCode} onChange={(e) => setNewBatchCode(e.target.value)} />
+              <button className="btn btn-primary" onClick={async () => {
+                if (!newBatchName || !newBatchCode) return;
+                await api.createBatch({ name: newBatchName, code: newBatchCode });
+                setNewBatchName(""); setNewBatchCode("");
+                await openInstitutePortal();
+              }}>Create</button>
+            </div>
+          </div>
+          <div className="card">
+            <h3 style={{ marginTop: 0 }}>Batches ({batches.length})</h3>
+            <table>
+              <thead><tr><th>Name</th><th>Code</th><th>Students</th><th>Actions</th></tr></thead>
+              <tbody>
+                {batches.map((b) => (
+                  <tr key={b.id}>
+                    <td>{b.name}</td><td>{b.code}</td><td>{instStudents.length} available</td>
+                    <td style={{ display: "flex", gap: 6 }}>
+                      <button className="btn btn-primary" onClick={() => api.batchPerformance(b.id).then(setBatchPerf)}>Performance</button>
+                      <button className="btn btn-accent" onClick={() => api.assignToBatch(b.id, { assignment_type: "exam", paper_id: "tier1_s1_mock_01" })}>Assign Mock 01</button>
+                      <button className="btn" onClick={() => api.triggerBatchReportAsync(b.id)}>Async Report</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {batchPerf && (
+            <div className="card">
+              <h3 style={{ marginTop: 0 }}>Batch Performance: {batchPerf.batch_name}</h3>
+              <p>Enrolled: {batchPerf.enrolled_students} · Completed Attempts: {batchPerf.total_completed_attempts}</p>
+              <table>
+                <thead><tr><th>Student</th><th>Attempts</th><th>Latest Score</th></tr></thead>
+                <tbody>
+                  {batchPerf.students.map((s: any) => (
+                    <tr key={s.user_id}><td>{s.full_name}</td><td>{s.attempts_count}</td><td>{s.latest_score !== null ? `${s.latest_score}/${s.latest_max}` : "—"}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </>
+    );
+  }
+
+  if (view === "admin" && adminData) {
+    return (
+      <>
+        <div className="topbar">
+          <div className="brand">OMEGA SRI <span>SUPER ADMIN</span></div>
+          <button className="btn" onClick={() => loadCatalog()}>← Back</button>
+        </div>
+        <div className="container">
+          <div className="grid-4" style={{ marginBottom: 16 }}>
+            <div className="stat-box"><div className="stat-val">{adminData.ov.tenants_count}</div><div className="stat-lbl">Tenants</div></div>
+            <div className="stat-box"><div className="stat-val">{adminData.ov.users_count}</div><div className="stat-lbl">Users</div></div>
+            <div className="stat-box"><div className="stat-val">{adminData.ov.completed_cbt_attempts}</div><div className="stat-lbl">CBT Attempts</div></div>
+            <div className="stat-box"><div className="stat-val">{adminData.ov.study_packages_generated}</div><div className="stat-lbl">Study Packages</div></div>
+          </div>
+          <div className="card">
+            <h3 style={{ marginTop: 0 }}>Institutes &amp; Subscriptions</h3>
+            <table>
+              <thead><tr><th>Name</th><th>Slug</th><th>Plan</th><th>Max Students</th><th>Active</th></tr></thead>
+              <tbody>
+                {adminData.tn.map((t: any) => (
+                  <tr key={t.id}><td>{t.name}</td><td>{t.slug}</td><td>{t.plan}</td><td>{t.max_students ?? "—"}</td><td>{t.is_active ? "Yes" : "No"}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       <div className="topbar">
         <div className="brand">OMEGA SRI <span>V3</span> · {user?.full_name}</div>
         <div style={{ display: "flex", gap: 8 }}>
+          {(user?.role === "institute_admin" || user?.role === "faculty") && (
+            <button className="btn btn-accent" onClick={openInstitutePortal}>Institute Portal</button>
+          )}
+          {user?.role === "super_admin" && (
+            <button className="btn btn-accent" onClick={openAdminPortal}>Super Admin</button>
+          )}
           <button className="btn btn-accent" onClick={openLearningDashboard}>Learning Dashboard</button>
           <button className="btn" onClick={() => { setToken(null); localStorage.removeItem("omega_v3_active_attempt"); setView("auth"); }}>Sign Out</button>
         </div>
       </div>
       <div className="container">
+        {assigned.length > 0 && (
+          <div className="card">
+            <h3 style={{ marginTop: 0 }}>Assigned by Your Institute</h3>
+            <div className="grid-2">
+              {assigned.map((a) => (
+                <div key={a.id} className="stat-box">
+                  <strong>{a.paper_id || a.study_topic}</strong>
+                  <div style={{ fontSize: 12, color: "var(--slate)", margin: "4px 0 8px" }}>Type: {a.assignment_type}</div>
+                  {a.paper_id && <button className="btn btn-primary" onClick={() => openInstructions(a.paper_id)}>Start Assigned Exam</button>}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <h2 style={{ margin: 0 }}>Examination Library</h2>
           <select style={{ width: 200, margin: 0 }} value={tierFilter} onChange={(e) => { setTierFilter(e.target.value); loadCatalog(e.target.value); }}>

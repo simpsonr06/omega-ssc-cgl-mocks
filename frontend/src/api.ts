@@ -57,5 +57,26 @@ export const api = {
   submitPractice: (sessionId: string, answers: Array<{ qno: number; selected_option: "A" | "B" | "C" | "D" | null; time_spent_sec: number }>) =>
     req<any>(`/api/v1/practice/sessions/${sessionId}/submit`, { method: "POST", body: JSON.stringify({ answers }) }),
   getLearningDashboard: () => req<any>("/api/v1/practice/dashboard"),
+
+  // Stage 3: Institute B2B, Faculty, Student Assignments & Super-Admin
+  onboardInstitute: (body: { institute_name: string; slug: string; admin_email: string; admin_name: string; admin_password: string }) =>
+    req<any>("/api/v1/portal/institutes/onboard", { method: "POST", body: JSON.stringify(body) }),
+  portalDashboard: () => req<any>("/api/v1/portal/dashboard"),
+  portalUsers: (role?: string) => req<any[]>(`/api/v1/portal/users${role ? `?role=${role}` : ""}`),
+  createPortalUser: (body: { email: string; full_name: string; password: string; role: "faculty" | "student" }) =>
+    req<any>("/api/v1/portal/users", { method: "POST", body: JSON.stringify(body) }),
+  listBatches: () => req<any[]>("/api/v1/portal/batches"),
+  createBatch: (body: { name: string; code: string }) =>
+    req<any>("/api/v1/portal/batches", { method: "POST", body: JSON.stringify(body) }),
+  enrollStudents: (batchId: string, studentIds: number[]) =>
+    req<any>(`/api/v1/portal/batches/${batchId}/enroll`, { method: "POST", body: JSON.stringify({ student_ids: studentIds }) }),
+  assignToBatch: (batchId: string, body: { assignment_type: "exam" | "study_topic"; paper_id?: string; study_topic?: string }) =>
+    req<any>(`/api/v1/portal/batches/${batchId}/assignments`, { method: "POST", body: JSON.stringify(body) }),
+  batchPerformance: (batchId: string) => req<any>(`/api/v1/portal/batches/${batchId}/performance`),
+  triggerBatchReportAsync: (batchId: string) => req<any>(`/api/v1/portal/batches/${batchId}/report-async`, { method: "POST" }),
+  studentAssignments: () => req<any[]>("/api/v1/portal/student/assignments"),
+  adminOverview: () => req<any>("/api/v1/admin/overview"),
+  adminTenants: () => req<any[]>("/api/v1/admin/tenants"),
+  adminAuditLogs: () => req<any[]>("/api/v1/admin/audit-logs"),
 };
 
