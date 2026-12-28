@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, getToken, setToken } from "./api";
+import { api, downloadAuthedPdf, getToken, setToken } from "./api";
 
 type View = "auth" | "catalog" | "instructions" | "cbt" | "result" | "learning" | "study_view" | "practice" | "institute" | "admin";
 
@@ -589,6 +589,9 @@ export default function App() {
         <div className="topbar">
           <div className="brand">OMEGA SRI <span>STUDY</span> · {c.topic} (v{c.version})</div>
           <div style={{ display: "flex", gap: 8 }}>
+            <button className="btn btn-primary" onClick={() => downloadAuthedPdf(api.studyPdfUrl(studyPkg.id), `OMEGA_STUDY_${c.topic}_v${c.version}.pdf`)}>
+              Download PDF
+            </button>
             <button className="btn btn-accent" onClick={async () => { await api.completeStudyPackage(studyPkg.id); openLearningDashboard(); }}>
               {studyPkg.is_completed ? "Completed ✓" : "Mark Completed"}
             </button>
@@ -700,6 +703,7 @@ export default function App() {
                     <td style={{ display: "flex", gap: 6 }}>
                       <button className="btn btn-primary" onClick={() => api.batchPerformance(b.id).then(setBatchPerf)}>Performance</button>
                       <button className="btn btn-accent" onClick={() => api.assignToBatch(b.id, { assignment_type: "exam", paper_id: "tier1_s1_mock_01" })}>Assign Mock 01</button>
+                      <button className="btn" onClick={() => downloadAuthedPdf(`/api/v1/portal/batches/${b.id}/report.pdf`, `BATCH_REPORT_${b.code}.pdf`)}>Report PDF</button>
                       <button className="btn" onClick={() => api.triggerBatchReportAsync(b.id)}>Async Report</button>
                     </td>
                   </tr>
