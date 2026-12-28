@@ -44,4 +44,18 @@ export const api = {
   submitAttempt: (attemptId: string) => req<any>(`/api/v1/cbt/attempts/${attemptId}/submit`, { method: "POST" }),
   getResult: (attemptId: string) => req<any>(`/api/v1/cbt/attempts/${attemptId}/result`),
   getHistory: () => req<any[]>("/api/v1/cbt/attempts/history"),
+
+  // Stage 2: Personalized Study & Targeted Adaptive Practice
+  generateStudyFromAttempt: (attemptId: string) =>
+    req<any[]>(`/api/v1/study/generate-from-attempt/${attemptId}`, { method: "POST" }),
+  listStudyPackages: () => req<any[]>("/api/v1/study/packages"),
+  getStudyPackage: (pkgId: string) => req<any>(`/api/v1/study/packages/${pkgId}`),
+  completeStudyPackage: (pkgId: string) => req<any>(`/api/v1/study/packages/${pkgId}/complete`, { method: "POST" }),
+  studyPdfUrl: (pkgId: string) => `/api/v1/study/packages/${pkgId}/pdf`,
+  startPractice: (body: { mode: string; topic?: string; source_attempt_id?: string; study_package_id?: string; count?: number }) =>
+    req<any>("/api/v1/practice/sessions/start", { method: "POST", body: JSON.stringify(body) }),
+  submitPractice: (sessionId: string, answers: Array<{ qno: number; selected_option: "A" | "B" | "C" | "D" | null; time_spent_sec: number }>) =>
+    req<any>(`/api/v1/practice/sessions/${sessionId}/submit`, { method: "POST", body: JSON.stringify({ answers }) }),
+  getLearningDashboard: () => req<any>("/api/v1/practice/dashboard"),
 };
+

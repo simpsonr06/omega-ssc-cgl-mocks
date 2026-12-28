@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, getToken, setToken } from "./api";
 
-type View = "auth" | "catalog" | "instructions" | "cbt" | "result";
+type View = "auth" | "catalog" | "instructions" | "cbt" | "result" | "learning" | "study_view" | "practice";
 
 function fmtTime(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
@@ -34,6 +34,10 @@ export default function App() {
   const [secRem, setSecRem] = useState<number>(0);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [resultData, setResultData] = useState<any>(null);
+  const [dashboard, setDashboard] = useState<any>(null);
+  const [studyPkg, setStudyPkg] = useState<any>(null);
+  const [practiceSess, setPracticeSess] = useState<any>(null);
+  const [practiceAns, setPracticeAns] = useState<Record<number, "A" | "B" | "C" | "D" | null>>({});
   const qEnteredAt = useRef<number>(Date.now());
 
   useEffect(() => {
@@ -183,6 +187,47 @@ export default function App() {
     const res = await api.getResult(cbt.attempt_id);
     setResultData(res);
     setView("result");
+  }
+
+  async function openLearningDashboard() {
+    setErr(null);
+    const d = await api.getLearningDashboard();
+    setDashboard(d);
+    setView("learning");
+  }
+
+  async function handleGenerateStudy(attemptId: string) {
+    setErr(null);
+    try {
+      await api.generateStudyFromAttempt(attemptId);
+      await openLearningDashboard();
+    } catch (ex: any) {
+      setErr(ex.message);
+    }
+  }
+
+  async function openStudyPackage(pkgId: string) {
+    const p = await api.getStudyPackage(pkgId);
+    setStudyPkg(p);
+    setView("study_view");
+  }
+
+  async function launchPractice(mode: string, topic?: string, sourceAttemptId?: string, studyPackageId?: string) {
+    const s = await api.startPractice({ mode, topic, source_attempt_id: sourceAttemptId, study_package_id: studyPackageId, count: 6 });
+    setPracticeSess(s);
+    setPracticeAns({});
+    setView("practice");
+  }
+
+  async function finishPractice() {
+    if (!practiceSess) return;
+    const answers = practiceSess.questions.map((q: any) => ({
+      qno: q.qno,
+      selected_option: practiceAns[q.qno] || null,
+      time_spent_sec: 20,
+    }));
+    const done = await api.submitPractice(practiceSess.session_id, answers);
+    setPracticeSess(done);
   }
 
   if (view === "auth") {
@@ -351,7 +396,11 @@ export default function App() {
       <>
         <div className="topbar">
           <div className="brand">OMEGA SRI <span>RESULTS</span></div>
-          <button className="btn" onClick={() => loadCatalog()}>← Back to Exam Library</button>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="btn btn-accent" onClick={() => handleGenerateStudy(resultData.attempt_id)}>Generate Study Packages</button>
+            <button className="btn" onClick={openLearningDashboard}>Learning Dashboard</button>
+            <button className="btn" onClick={() => loadCatalog()}>← Exam Library</button>
+          </div>
         </div>
         <div className="container">
           <div className="grid-4" style={{ marginBottom: 16 }}>
@@ -439,11 +488,160 @@ export default function App() {
     );
   }
 
+  if (view === "learning" && dashboard) {
+    return (
+      <>
+        <div className="topbar">
+          <div className="brand">OMEGA SRI <span>LEARNING</span></div>
+          <button className="btn" onClick={() => loadCatalog()}>← Exam Library</button>
+        </div>
+        <div className="container">
+          <div className="card">
+            <h2 style={{ marginTop: 0 }}>Personalized Learning Dashboard</h2>
+            {dashboard.weak_topics.length === 0 ? <p>Complete a timed mock exam to generate weakness diagnoses.</p> : (
+              <div className="grid-2">
+                {dashboard.weak_topics.map((w: any, i: number) => (
+                  <div key={i} className="stat-box">
+                    <strong>{w.topic} — {w.label}</strong>
+                    <div style={{ fontSize: 12, color: "var(--slate)", margin: "4px 0 8px" }}>Confidence: {w.confidence} · {w.evidence}</div>
+                    {w.section_id !== "all" && (
+                      <button className="btn btn-primary" onClick={() => launchPractice("topic", w.topic, dashboard.latest_attempt_id)}>
+                        Practice {w.topic}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="card">
+            <h3 style={{ marginTop: 0 }}>Study Packages</h3>
+            {dashboard.study_packages.length === 0 ? <p>No study packages generated yet.</p> : (
+              <table>
+                <thead><tr><th>Topic</th><th>Version</th><th>Diagnosis</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                  {dashboard.study_packages.map((p: any) => (
+                    <tr key={p.id}>
+                      <td>{p.topic}</td><td>v{p.version}</td><td>{p.diagnosis_label}</td>
+                      <td>{p.is_completed ? "Completed" : "Pending"}</td>
+                      <td style={{ display: "flex", gap: 6 }}>
+                        <button className="btn btn-primary" onClick={() => openStudyPackage(p.id)}>Open</button>
+                        <button className="btn btn-accent" onClick={() => launchPractice("retest", p.topic, dashboard.latest_attempt_id, p.id)}>Retest</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+          <div className="card">
+            <h3 style={{ marginTop: 0 }}>Practice &amp; Retest History</h3>
+            <table>
+              <thead><tr><th>Mode</th><th>Topic</th><th>Status</th><th>Accuracy</th><th>Improvement</th></tr></thead>
+              <tbody>
+                {dashboard.practice_sessions.map((s: any) => (
+                  <tr key={s.session_id}>
+                    <td>{s.mode}</td><td>{s.topic_filter || "Mixed"}</td><td>{s.status}</td>
+                    <td>{s.accuracy_pct}%</td>
+                    <td>{s.improvement_delta_pct !== null ? `${s.improvement_delta_pct >= 0 ? "+" : ""}${s.improvement_delta_pct}%` : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  if (view === "study_view" && studyPkg) {
+    const c = studyPkg.content;
+    return (
+      <>
+        <div className="topbar">
+          <div className="brand">OMEGA SRI <span>STUDY</span> · {c.topic} (v{c.version})</div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="btn btn-accent" onClick={async () => { await api.completeStudyPackage(studyPkg.id); openLearningDashboard(); }}>
+              {studyPkg.is_completed ? "Completed ✓" : "Mark Completed"}
+            </button>
+            <button className="btn" onClick={openLearningDashboard}>← Dashboard</button>
+          </div>
+        </div>
+        <div className="container">
+          <div className="card">
+            <h2 style={{ marginTop: 0 }}>{c.topic} — Mastery Guide</h2>
+            <p>{c.topic_overview}</p>
+            <h4>Shortcuts &amp; Common Mistakes</h4>
+            {c.shortcuts.map((s: string, i: number) => <p key={i}><strong>Shortcut:</strong> {s}</p>)}
+            {c.common_mistakes.map((m: string, i: number) => <p key={i}><strong>Watch out:</strong> {m}</p>)}
+          </div>
+          <div className="card">
+            <h3 style={{ marginTop: 0 }}>Verified Solved Examples</h3>
+            {c.solved_examples.map((ex: any, i: number) => (
+              <div key={i} style={{ marginBottom: 14, paddingBottom: 10, borderBottom: "1px solid var(--border)" }}>
+                <div style={{ fontSize: 12, color: "var(--slate)" }}>{ex.provenance} · {ex.difficulty}</div>
+                <p><strong>{ex.question_text}</strong></p>
+                <p style={{ fontSize: 13 }}><strong>Ans: ({ex.correct_answer})</strong> — {ex.detailed_explanation}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  if (view === "practice" && practiceSess) {
+    return (
+      <>
+        <div className="topbar">
+          <div className="brand">OMEGA SRI <span>PRACTICE</span> · {practiceSess.topic_filter || "Mixed"} ({practiceSess.target_difficulty})</div>
+          <button className="btn" onClick={openLearningDashboard}>← Dashboard</button>
+        </div>
+        <div className="container">
+          {practiceSess.status === "submitted" && (
+            <div className="card">
+              <h3 style={{ marginTop: 0 }}>Practice Result: {practiceSess.correct_count}/{practiceSess.total_questions} ({practiceSess.accuracy_pct}%)</h3>
+              {practiceSess.improvement_delta_pct !== null && (
+                <p><strong>Improvement vs CBT Baseline ({practiceSess.baseline_accuracy_pct}%):</strong> {practiceSess.improvement_delta_pct >= 0 ? "+" : ""}{practiceSess.improvement_delta_pct}%</p>
+              )}
+            </div>
+          )}
+          {practiceSess.questions.map((q: any) => (
+            <div key={q.qno} className="card">
+              <div style={{ fontSize: 12, color: "var(--slate)" }}>Q.{q.qno} · {q.topic} · {q.difficulty} · {q.source_type}</div>
+              <p><strong>{q.question_text}</strong></p>
+              {(["A", "B", "C", "D"] as const).map((opt) => (
+                <div
+                  key={opt}
+                  className={`opt-card ${(practiceSess.status === "submitted" ? q.selected_option : practiceAns[q.qno]) === opt ? "selected" : ""}`}
+                  onClick={() => practiceSess.status === "in_progress" && setPracticeAns({ ...practiceAns, [q.qno]: opt })}
+                >
+                  <strong>{opt}.</strong><span>{q.options[opt]}</span>
+                </div>
+              ))}
+              {practiceSess.status === "submitted" && (
+                <p style={{ fontSize: 13, color: q.is_correct ? "var(--ok)" : "var(--bad)" }}>
+                  <strong>Ans: ({q.correct_answer})</strong> — {q.detailed_explanation}
+                </p>
+              )}
+            </div>
+          ))}
+          {practiceSess.status === "in_progress" && (
+            <button className="btn btn-primary" onClick={finishPractice}>Submit Practice Set</button>
+          )}
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       <div className="topbar">
         <div className="brand">OMEGA SRI <span>V3</span> · {user?.full_name}</div>
-        <button className="btn" onClick={() => { setToken(null); localStorage.removeItem("omega_v3_active_attempt"); setView("auth"); }}>Sign Out</button>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button className="btn btn-accent" onClick={openLearningDashboard}>Learning Dashboard</button>
+          <button className="btn" onClick={() => { setToken(null); localStorage.removeItem("omega_v3_active_attempt"); setView("auth"); }}>Sign Out</button>
+        </div>
       </div>
       <div className="container">
         <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -489,3 +687,4 @@ export default function App() {
     </>
   );
 }
+
