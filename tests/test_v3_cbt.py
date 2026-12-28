@@ -235,3 +235,39 @@ def test_v3_06_tenant_isolation_and_concurrent_submit(v3_env):
         f2 = pool.submit(client.post, f"/api/v1/cbt/attempts/{aid_a}/submit", headers=hdrs_a)
         codes = sorted([f1.result().status_code, f2.result().status_code])
     assert codes == [200, 409]
+
+
+def test_v3_07_total_exam_timer_expiry_auto_submit_and_auth_guards(v3_env):
+    client, TestSession = v3_env
+    # Unauthenticated & invalid-token requests must be rejected with 401
+    assert client.get("/api/v1/exams/papers").status_code == 401
+    assert client.get("/api/v1/exams/papers", headers={"Authorization": "Bearer invalid.jwt.token"}).status_code == 401
+
+    hdrs = _register_and_headers(client, "cand7@omega.test")
+    start = client.post("/api/v1/cbt/attempts/start", json={"paper_id": "tier1_s1_mock_01"}, headers=hdrs).json()
+    aid = start["attempt_id"]
+
+    # Save 1 response, then expire total exam timer on the server
+    client.put(f"/api/v1/cbt/attempts/{aid}/responses/1", json={"selected_option": "A", "time_spent_delta_sec": 10.0}, headers=hdrs)
+    db = TestSession()
+    att = db.get(ExamAttempt, aid)
+    att.section_expires_at = datetime.now(timezone.utc) - timedelta(minutes=50)
+    att.expires_at = datetime.now(timezone.utc) - timedelta(seconds=5)
+    db.commit()
+    db.close()
+
+    # Fetching state must automatically finalize and lock all 4 sections
+    state = client.get(f"/api/v1/cbt/attempts/{aid}/state", headers=hdrs).json()
+    assert state["status"] == "auto_submitted"
+    assert len(state["locked_sections"]) == 4
+
+    # Subsequent write or manual submit must return 409
+    assert client.put(f"/api/v1/cbt/attempts/{aid}/responses/2", json={"selected_option": "B"}, headers=hdrs).status_code == 409
+    assert client.post(f"/api/v1/cbt/attempts/{aid}/submit", headers=hdrs).status_code == 409
+
+    # Result must now be available
+    res = client.get(f"/api/v1/cbt/attempts/{aid}/result", headers=hdrs)
+    assert res.status_code == 200
+    assert res.json()["summary"]["correct_count"] + res.json()["summary"]["wrong_count"] == 1
+
+

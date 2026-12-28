@@ -18,5 +18,11 @@
   - [x] Scoring (`+2/-0.5` & `+3/-1` Merit/Qualifying), topic/subtopic accuracy, and evidence-based weakness diagnosis (`A`–`F`)
   - [x] React + Vite + TypeScript CBT interface & Results dashboard (`frontend/`)
   - [x] Automated V3 CBT tests (`6/6`) + V2 acceptance suite (`36/36`) passing
-- [ ] **Stage 2 (Next after approval):** Personalized Study Material PDF Generator (`backend/study/`) + Targeted Adaptive Practice Engine (`backend/practice/`)
-- [ ] **Stage 3:** Student & Institute B2B Portals, Celery/Redis background tasks, Docker + GitHub Actions CI
+- [x] **Stage 2 (Study Material + Adaptive Practice):**
+  - [x] Read-only verified & explained bank query (`length(detailed_explanation) >= 30` + Stage-B `validate_question`, excluding the 9,261 unexplained Tier-I records)
+  - [x] Versioned `StudyPackage` PDF generator using OMEGA Editorial Spine design (`backend/study/`)
+  - [x] Targeted Adaptive Practice & Retest Engine (`backend/practice/`) isolated from official CBT mock scores
+  - [x] React Student Learning Dashboard, Study Viewer, and Practice/Retest runner (`frontend/`)
+  - [x] End-to-end Stage 2 acceptance test (`tests/test_v3_stage2.py`) passing
+- [ ] **Stage 3 (Next after approval):** Institute B2B Portals, Batch Management, Celery/Redis background tasks, Docker + GitHub Actions CI
+

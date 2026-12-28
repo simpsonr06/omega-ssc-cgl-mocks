@@ -12,5 +12,6 @@ Thumbs.db
 frontend/node_modules/
 frontend/dist/
 data/omega_v3.db
+output/v3_study_packages/
 
 
