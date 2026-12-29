@@ -225,6 +225,7 @@ def generate_study_package_for_topic(
         "shortcuts": shortcuts[:5] if shortcuts else ["Verify units, constraints, and option elimination before full expansion."],
         "common_mistakes": mistakes[:5] if mistakes else ["Avoid rushing sign flips, percentage base swaps, or misreading negative qualifiers."],
         "solved_examples": solved_examples,
+        "curated_examples": json.loads(curated_res.worked_examples_json) if (not solved_examples and curated_res) else [],
         "practice_questions": {
             "easy": easy_qs,
             "moderate": mod_qs,

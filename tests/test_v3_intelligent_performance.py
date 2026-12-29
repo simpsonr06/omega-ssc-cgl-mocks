@@ -302,3 +302,88 @@ def test_post_e2e_mastery_aliases_and_fallback() -> None:
             headers=adm_hdr,
         )
         assert cls_res.status_code == 200 and cls_res.json()["status"] == "classified"
+
+
+def test_phase8a_coverage_aliases_and_dedup() -> None:
+    from backend.analytics.engine import sync_learning_resources
+    from backend.analytics.lessons_catalog import CURATED_LESSONS, canonical_topic
+    from backend.core.models import LearningResource, ResourceTopicMapping, StudyRecommendation
+
+    client = _setup_client()
+    uid = uuid.uuid4().hex[:6]
+
+    # 1. Verify all 55 curated lessons are complete
+    assert len(CURATED_LESSONS) == 55
+    for lesson in CURATED_LESSONS:
+        assert lesson["concept_explanation"]
+        assert len(lesson["formulas"]) >= 1
+        assert len(lesson["worked_examples"]) >= 1
+        assert len(lesson["common_mistakes"]) >= 1
+        assert len(lesson["shortcuts"]) >= 1
+
+    # 2. Verify alias mappings
+    assert canonical_topic("LCM & HCF") == "Number System"
+    assert canonical_topic("Mensuration 2D") == "Mensuration"
+    assert canonical_topic("Mensuration 3D") == "Mensuration"
+    assert canonical_topic("Partnership") == "Ratio, Proportion & Mixture"
+    assert canonical_topic("Height & Distance") == "Trigonometry"
+
+    # 3. Register student and inspect coverage report
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={"email": f"p8a-{uid}@test.local", "full_name": "P8A Student", "password": "Password123!"},
+    )
+    assert reg.status_code == 201
+    hdr = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+    cov = client.get("/api/v1/analytics/coverage-report", headers=hdr)
+    assert cov.status_code == 200
+    c = cov.json()
+    assert c["curated_lessons_total"] == 55
+    assert c["coverage_pct"] >= 95.0
+    assert "General" not in c["topics_with_direct_lesson"]
+    assert "General" not in c["uncovered_topics"]
+    assert c["topics_covered_via_alias_count"] >= 5
+    assert c["duplicate_resource_ids"] == []
+    assert c["invalid_or_missing_mappings"] == []
+
+    # 4. Simulate legacy res_computer_basics duplicate + StudyRecommendation & verify safe idempotent cleanup
+    db = SessionLocal()
+    try:
+        if not db.get(LearningResource, "res_computer_basics"):
+            db.add(
+                LearningResource(
+                    id="res_computer_basics",
+                    subject="Computer Knowledge",
+                    section_id="computer_knowledge",
+                    topic="Networking & Internet",
+                    subtopic="OSI Layers & Protocols",
+                    title="Legacy Networking",
+                    resource_type="lesson",
+                    concept_explanation="Legacy",
+                )
+            )
+            db.flush()
+        rec_id = f"rec_{uid}"
+        db.add(
+            StudyRecommendation(
+                id=rec_id,
+                tenant_id=1,
+                user_id=reg.json()["user"]["id"],
+                resource_id="res_computer_basics",
+                section_id="computer_knowledge",
+                topic="Networking & Internet",
+            )
+        )
+        db.commit()
+
+        sync_learning_resources(db)
+        sync_learning_resources(db)  # Idempotent second run
+
+        assert db.get(LearningResource, "res_computer_basics") is None
+        assert db.get(LearningResource, "res_comp_network") is not None
+        repointed = db.get(StudyRecommendation, rec_id)
+        assert repointed is not None and repointed.resource_id == "res_comp_network"
+        assert db.query(ResourceTopicMapping).filter(ResourceTopicMapping.resource_id == "res_computer_basics").count() == 0
+    finally:
+        db.close()

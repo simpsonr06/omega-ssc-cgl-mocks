@@ -64,37 +64,49 @@ def publish_study_package_pdf(pkg: dict[str, Any], out_path: Path, theme_key: st
     for m in pkg.get("common_mistakes", []):
         story.append(Paragraph(f"<b>Watch out:</b> {_fmt(m)}", st_body))
 
-    # Solved Examples with Provenance
-    story.append(Paragraph("VERIFIED SOLVED EXAMPLES", st_h2))
-    for i, ex in enumerate(pkg.get("solved_examples", []), 1):
-        story.append(Paragraph(f"<b>Example {i}</b> [{_fmt(ex['provenance'])}] ({ex['difficulty']})", st_mut))
-        story.append(Paragraph(_fmt(ex["question_text"]), st_bold))
-        opts = ex["options"]
-        story.append(Paragraph(f"A. {_fmt(opts['A'])} &nbsp;&nbsp; B. {_fmt(opts['B'])} &nbsp;&nbsp; C. {_fmt(opts['C'])} &nbsp;&nbsp; D. {_fmt(opts['D'])}", st_body))
-        story.append(Paragraph(f"<b>Ans: ({ex['correct_answer']})</b> — {_fmt(ex['detailed_explanation'])}", st_body))
-        story.append(Spacer(1, 6))
+    # Solved Examples with Provenance (hide if neither verified nor curated examples exist)
+    solved_ex = pkg.get("solved_examples") or []
+    curated_ex = pkg.get("curated_examples") or []
+    if solved_ex:
+        story.append(Paragraph("VERIFIED SOLVED EXAMPLES", st_h2))
+        for i, ex in enumerate(solved_ex, 1):
+            story.append(Paragraph(f"<b>Example {i}</b> [{_fmt(ex['provenance'])}] ({ex['difficulty']})", st_mut))
+            story.append(Paragraph(_fmt(ex["question_text"]), st_bold))
+            opts = ex["options"]
+            story.append(Paragraph(f"A. {_fmt(opts['A'])} &nbsp;&nbsp; B. {_fmt(opts['B'])} &nbsp;&nbsp; C. {_fmt(opts['C'])} &nbsp;&nbsp; D. {_fmt(opts['D'])}", st_body))
+            story.append(Paragraph(f"<b>Ans: ({ex['correct_answer']})</b> — {_fmt(ex['detailed_explanation'])}", st_body))
+            story.append(Spacer(1, 6))
+    elif curated_ex:
+        story.append(Paragraph("CURATED LESSON WORKED EXAMPLES", st_h2))
+        for i, ex_text in enumerate(curated_ex, 1):
+            story.append(Paragraph(f"<b>Example {i}</b> [Curated Curriculum Example — Practice Reference, Not a Bank PYQ]", st_mut))
+            story.append(Paragraph(_fmt(ex_text), st_body))
+            story.append(Spacer(1, 5))
 
-    # Practice Questions (Easy / Moderate / Difficult)
-    story.append(PageBreak())
-    story.append(Paragraph("TIERED PRACTICE QUESTIONS", st_h2))
+    # Practice Questions (Easy / Moderate / Difficult) — only render if practice items exist
     all_practice: list[dict[str, Any]] = []
     for tier_lbl, key in [("Level 1 — Easy", "easy"), ("Level 2 — Moderate", "moderate"), ("Level 3 — Difficult", "difficult")]:
-        items = pkg.get("practice_questions", {}).get(key, [])
-        if not items:
-            continue
-        story.append(Paragraph(tier_lbl, st_bold))
-        for pq in items:
+        for pq in pkg.get("practice_questions", {}).get(key, []):
             all_practice.append(pq)
-            story.append(Paragraph(f"<b>Q.{pq['pno']}</b> [{_fmt(pq['provenance'])}]: {_fmt(pq['question_text'])}", st_bold))
-            o = pq["options"]
-            story.append(Paragraph(f"A. {_fmt(o['A'])} &nbsp;&nbsp; B. {_fmt(o['B'])} &nbsp;&nbsp; C. {_fmt(o['C'])} &nbsp;&nbsp; D. {_fmt(o['D'])}", st_body))
-            story.append(Spacer(1, 4))
+    if all_practice:
+        story.append(PageBreak())
+        story.append(Paragraph("TIERED PRACTICE QUESTIONS", st_h2))
+        for tier_lbl, key in [("Level 1 — Easy", "easy"), ("Level 2 — Moderate", "moderate"), ("Level 3 — Difficult", "difficult")]:
+            items = pkg.get("practice_questions", {}).get(key, [])
+            if not items:
+                continue
+            story.append(Paragraph(tier_lbl, st_bold))
+            for pq in items:
+                story.append(Paragraph(f"<b>Q.{pq['pno']}</b> [{_fmt(pq['provenance'])}]: {_fmt(pq['question_text'])}", st_bold))
+                o = pq["options"]
+                story.append(Paragraph(f"A. {_fmt(o['A'])} &nbsp;&nbsp; B. {_fmt(o['B'])} &nbsp;&nbsp; C. {_fmt(o['C'])} &nbsp;&nbsp; D. {_fmt(o['D'])}", st_body))
+                story.append(Spacer(1, 4))
 
-    # Answer Key & Detailed Solutions
-    story.append(Paragraph("ANSWER KEY &amp; DETAILED SOLUTIONS", st_h2))
-    for pq in all_practice:
-        story.append(Paragraph(f"<b>Q.{pq['pno']} — Ans: ({pq['correct_answer']})</b>: {_fmt(pq['detailed_explanation'])}", st_body))
-        story.append(Spacer(1, 3))
+        # Answer Key & Detailed Solutions
+        story.append(Paragraph("ANSWER KEY &amp; DETAILED SOLUTIONS", st_h2))
+        for pq in all_practice:
+            story.append(Paragraph(f"<b>Q.{pq['pno']} — Ans: ({pq['correct_answer']})</b>: {_fmt(pq['detailed_explanation'])}", st_body))
+            story.append(Spacer(1, 3))
 
     # Revision Checklist
     story.append(Paragraph("REVISION CHECKLIST", st_h2))

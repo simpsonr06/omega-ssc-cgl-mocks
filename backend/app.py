@@ -60,19 +60,45 @@ app.add_middleware(
 )
 
 _AUTH_RATE_BUCKETS: dict[str, list[float]] = defaultdict(list)
+_REDIS_RL_CLIENT = None
+
+
+def _check_redis_rate_limit(ip: str, limit: int) -> bool | None:
+    """Return True if allowed, False if rate-limited, or None if Redis is unavailable."""
+    global _REDIS_RL_CLIENT
+    redis_url = os.environ.get("OMEGA_REDIS_URL")
+    if not redis_url or os.environ.get("OMEGA_CELERY_EAGER", "0") == "1":
+        return None
+    try:
+        import redis
+
+        if _REDIS_RL_CLIENT is None:
+            _REDIS_RL_CLIENT = redis.Redis.from_url(redis_url, socket_connect_timeout=0.5, socket_timeout=0.5)
+        window = int(time.time() // 60)
+        key = f"omega:auth_rl:{ip}:{window}"
+        cnt = _REDIS_RL_CLIENT.incr(key)
+        if cnt == 1:
+            _REDIS_RL_CLIENT.expire(key, 65)
+        return cnt <= limit
+    except Exception:
+        return None
 
 
 @app.middleware("http")
 async def auth_rate_limit_middleware(request: Request, call_next):
     if request.url.path.startswith("/api/v1/auth/") and os.environ.get("OMEGA_RATE_LIMIT_ENABLED", "1") == "1":
         ip = request.client.host if request.client else "unknown"
-        now = time.time()
         limit = int(os.environ.get("OMEGA_AUTH_RATE_LIMIT_PER_MIN", "60"))
-        bucket = [t for t in _AUTH_RATE_BUCKETS[ip] if now - t < 60.0]
-        if len(bucket) >= limit:
+        redis_ok = _check_redis_rate_limit(ip, limit)
+        if redis_ok is False:
             return JSONResponse(status_code=429, content={"detail": "Too many authentication requests; retry shortly."})
-        bucket.append(now)
-        _AUTH_RATE_BUCKETS[ip] = bucket
+        if redis_ok is None:
+            now = time.time()
+            bucket = [t for t in _AUTH_RATE_BUCKETS[ip] if now - t < 60.0]
+            if len(bucket) >= limit:
+                return JSONResponse(status_code=429, content={"detail": "Too many authentication requests; retry shortly."})
+            bucket.append(now)
+            _AUTH_RATE_BUCKETS[ip] = bucket
     return await call_next(request)
 
 app.include_router(auth_router)

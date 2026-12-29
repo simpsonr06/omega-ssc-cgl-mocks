@@ -21,6 +21,7 @@ from backend.core.models import (
 )
 from backend.core.security import log_audit
 from backend.study.service import fetch_verified_explained_questions
+from engine.validation.validator import validate_question
 
 
 def _choose_difficulty_profile(baseline_acc: float | None) -> tuple[str, dict[str, float]]:
@@ -136,6 +137,44 @@ def create_practice_session(
                     continue
                 seen_texts.add(key)
                 candidates.append(q)
+    if len(candidates) < 3:
+        for t in topics_to_fetch:
+            epqs = (
+                db.query(ExamPaperQuestion)
+                .filter(
+                    ExamPaperQuestion.topic == t,
+                    ExamPaperQuestion.group_id.is_(None),
+                )
+                .limit(count * 3)
+                .all()
+            )
+            for pq in epqs:
+                if len((pq.detailed_explanation or "").strip()) < 30:
+                    continue
+                key = pq.question_text[:120]
+                if key in seen_texts:
+                    continue
+                seen_texts.add(key)
+                cand = {
+                    "question_id": f"epq_{pq.paper_id}_{pq.qno}",
+                    "source_type": "verified_exam_paper",
+                    "source_name": pq.paper_id,
+                    "section": pq.section_id,
+                    "topic": pq.topic,
+                    "subtopic": pq.subtopic,
+                    "difficulty": pq.difficulty,
+                    "question_text": pq.question_text,
+                    "option_a": pq.option_a,
+                    "option_b": pq.option_b,
+                    "option_c": pq.option_c,
+                    "option_d": pq.option_d,
+                    "correct_answer": pq.correct_answer,
+                    "detailed_explanation": pq.detailed_explanation,
+                }
+                ok_q, _ = validate_question(cand)
+                if not ok_q:
+                    continue
+                candidates.append(cand)
 
     if len(candidates) < 3:
         raise HTTPException(status_code=422, detail=f"Insufficient verified questions for practice (found {len(candidates)}).")

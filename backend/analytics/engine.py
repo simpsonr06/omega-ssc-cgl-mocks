@@ -111,8 +111,11 @@ def sync_topic_taxonomy(db: Session) -> int:
 
 
 def sync_learning_resources(db: Session) -> int:
-    """Idempotently seed or refresh curated verified lessons and topic mappings (no fake PDFs)."""
+    """Idempotently seed/refresh curated lessons and safely deduplicate legacy resource IDs."""
     changed = 0
+    catalog_ids = {item["id"] for item in CURATED_LESSONS}
+    by_canon_topic = {canonical_topic(item["topic"]).lower(): item["id"] for item in CURATED_LESSONS}
+
     for item in CURATED_LESSONS:
         res = db.get(LearningResource, item["id"])
         if not res:
@@ -168,6 +171,25 @@ def sync_learning_resources(db: Session) -> int:
                 )
             )
             changed += 1
+
+    db.flush()
+
+    # Safe, reference-preserving cleanup of legacy duplicate resource rows (e.g. res_computer_basics -> res_comp_network)
+    all_res = db.query(LearningResource).all()
+    for r in all_res:
+        if r.id in catalog_ids:
+            continue
+        target_id = by_canon_topic.get(canonical_topic(r.topic).lower())
+        if target_id and db.get(LearningResource, target_id):
+            db.query(StudyRecommendation).filter(StudyRecommendation.resource_id == r.id).update(
+                {"resource_id": target_id}, synchronize_session=False
+            )
+            db.query(ResourceTopicMapping).filter(ResourceTopicMapping.resource_id == r.id).delete(
+                synchronize_session=False
+            )
+            db.delete(r)
+            changed += 1
+
     if changed:
         db.commit()
     return changed
@@ -709,6 +731,12 @@ def get_student_analytics_overview(
     topic_agg: dict[tuple[str, str], dict[str, Any]] = defaultdict(
         lambda: {"subject": "", "section_id": "", "topic": "", "total": 0, "correct": 0, "wrong": 0, "unattempted": 0, "marks": 0.0, "time_sec": 0.0}
     )
+    overall_agg: dict[tuple[str, str], dict[str, Any]] = defaultdict(
+        lambda: {
+            "subject": "", "topic": "", "tiers": set(), "attempt_ids": [], "attempt_stats": defaultdict(lambda: [0, 0]),
+            "total": 0, "correct": 0, "wrong": 0, "unattempted": 0, "marks": 0.0, "time_sec": 0.0,
+        }
+    )
 
     if q_rows:
         for r in q_rows:
@@ -724,15 +752,32 @@ def get_student_analytics_overview(
             ta["total"] += 1
             ta["marks"] = round(ta["marks"] + r.marks_awarded, 2)
             ta["time_sec"] = round(ta["time_sec"] + r.time_spent_sec, 2)
+
+            canon = canonical_topic(r.topic)
+            oa = overall_agg[(r.subject, canon)]
+            oa["subject"] = r.subject
+            oa["topic"] = canon
+            oa["tiers"].add(r.section_id)
+            if r.attempt_id not in oa["attempt_stats"]:
+                oa["attempt_ids"].append(r.attempt_id)
+            oa["total"] += 1
+            oa["marks"] = round(oa["marks"] + r.marks_awarded, 2)
+            oa["time_sec"] = round(oa["time_sec"] + r.time_spent_sec, 2)
+
             if r.status == "correct":
                 sa["correct"] += 1
                 ta["correct"] += 1
+                oa["correct"] += 1
+                oa["attempt_stats"][r.attempt_id][0] += 1
             elif r.status == "incorrect":
                 sa["wrong"] += 1
                 ta["wrong"] += 1
+                oa["wrong"] += 1
+                oa["attempt_stats"][r.attempt_id][1] += 1
             else:
                 sa["unattempted"] += 1
                 ta["unattempted"] += 1
+                oa["unattempted"] += 1
     else:
         for res in filtered_results:
             for sb in json.loads(res.section_breakdown_json or "[]"):
@@ -918,6 +963,56 @@ def get_student_analytics_overview(
         },
         "subject_performance": subject_perf,
         "topic_accuracy": topic_accuracy,
+        "overall_topic_mastery": sorted(
+            [
+                (lambda att_c, att_ids, t_pracs, t_rets: (
+                    lambda acc, p_acc, r_acc, t_delta: (
+                        lambda m_st, m_rsn: {
+                            "subject": oa["subject"],
+                            "topic": oa["topic"],
+                            "tiers_assessed": sorted(oa["tiers"]),
+                            "total_attempts": len(att_ids),
+                            "total": oa["total"],
+                            "correct": oa["correct"],
+                            "wrong": oa["wrong"],
+                            "unattempted": oa["unattempted"],
+                            "accuracy_pct": acc,
+                            "avg_time_sec": round(oa["time_sec"] / oa["total"], 1) if oa["total"] else 0.0,
+                            "marks_obtained": oa["marks"],
+                            "practice_accuracy_pct": p_acc,
+                            "retest_accuracy_pct": r_acc,
+                            "trend_delta_pct": t_delta,
+                            "mastery_status": m_st,
+                            "classification_reason": m_rsn,
+                        }
+                    )(*_classify_mastery_with_reason(oa["total"], len(att_ids), acc, t_delta, len(t_pracs), p_acc, len(t_rets), r_acc))
+                )(
+                    round((oa["correct"] / att_c) * 100.0, 1) if att_c else 0.0,
+                    round(sum(pr.accuracy_pct for pr in t_pracs) / len(t_pracs), 1) if t_pracs else None,
+                    round(sum(pr.accuracy_pct for pr in t_rets) / len(t_rets), 1) if t_rets else None,
+                    round(
+                        (
+                            (oa["attempt_stats"][att_ids[-1]][0] / max(1, sum(oa["attempt_stats"][att_ids[-1]])) * 100.0)
+                            - (oa["attempt_stats"][att_ids[0]][0] / max(1, sum(oa["attempt_stats"][att_ids[0]])) * 100.0)
+                        ),
+                        1,
+                    )
+                    if len(att_ids) >= 2
+                    else (
+                        round(float(t_rets[-1].improvement_delta_pct), 1)
+                        if t_rets and t_rets[-1].improvement_delta_pct is not None
+                        else 0.0
+                    ),
+                ))(
+                    oa["correct"] + oa["wrong"],
+                    oa["attempt_ids"],
+                    p_by_topic.get(oa["topic"].lower(), []),
+                    [pr for pr in p_by_topic.get(oa["topic"].lower(), []) if pr.mode == "retest"],
+                )
+                for oa in overall_agg.values()
+            ],
+            key=lambda x: (x["accuracy_pct"], -x["wrong"]),
+        ),
         "weakest_topics": weakest_topics,
         "attempt_trends": attempt_trends,
         "time_vs_accuracy": time_vs_accuracy,
@@ -936,32 +1031,92 @@ def get_student_analytics_overview(
 
 
 def get_teaching_coverage_report(db: Session) -> dict[str, Any]:
-    """Summarize curated lesson, PDF study-package, and fallback coverage across all topics."""
+    """Summarize direct, alias, and uncovered exam topics plus resource/mapping integrity."""
     sync_topic_taxonomy(db)
     sync_learning_resources(db)
 
-    epq_topics = sorted({r[0] for r in db.query(ExamPaperQuestion.topic).distinct().all() if r[0]})
-    res_by_topic = {canonical_topic(r.topic): r for r in db.query(LearningResource).filter(LearningResource.is_verified.is_(True)).all()}
-    pkg_topics = {canonical_topic(r[0]) for r in db.query(StudyPackage.topic).distinct().all()}
+    all_epq_topics = sorted({r[0] for r in db.query(ExamPaperQuestion.topic).distinct().all() if r[0]})
+    excluded_placeholders = [t for t in all_epq_topics if t.lower() == "general"]
+    valid_epq_topics = [t for t in all_epq_topics if t.lower() != "general"]
 
-    items = []
-    curated_cnt = 0
-    for t in epq_topics:
+    all_res = db.query(LearningResource).filter(LearningResource.is_verified.is_(True)).all()
+    res_by_exact = {r.topic.lower(): r for r in all_res}
+    res_by_canon = {canonical_topic(r.topic).lower(): r for r in all_res}
+    pkg_topics = {canonical_topic(r[0]).lower() for r in db.query(StudyPackage.topic).distinct().all()}
+
+    direct_topics: list[str] = []
+    alias_topics: list[dict[str, str]] = []
+    uncovered_topics: list[str] = []
+    items: list[dict[str, Any]] = []
+
+    for t in valid_epq_topics:
+        t_low = t.lower()
         canon = canonical_topic(t)
-        has_curated = canon in res_by_topic or t in res_by_topic
-        if has_curated:
-            curated_cnt += 1
+        c_low = canon.lower()
+        direct_res = res_by_exact.get(t_low)
+        alias_res = None if direct_res else res_by_canon.get(c_low)
+
+        if direct_res:
+            cov_type = "direct"
+            direct_topics.append(t)
+            matched_id = direct_res.id
+        elif alias_res:
+            cov_type = "alias"
+            alias_topics.append({"topic": t, "canonical_topic": canon, "resource_id": alias_res.id})
+            matched_id = alias_res.id
+        else:
+            cov_type = "uncovered"
+            uncovered_topics.append(t)
+            matched_id = None
+
         items.append({
             "topic": t,
             "canonical_topic": canon,
-            "has_curated_lesson": has_curated,
-            "has_generated_pdf": canon in pkg_topics or t in pkg_topics,
-            "fallback_mode": "curated_lesson" if has_curated else "question_bank_only",
+            "coverage_type": cov_type,
+            "has_curated_lesson": cov_type in ("direct", "alias"),
+            "resource_id": matched_id,
+            "has_generated_pdf": c_low in pkg_topics or t_low in pkg_topics,
+            "fallback_mode": "curated_lesson" if cov_type in ("direct", "alias") else "question_bank_only",
         })
+
+    # Audit duplicate resource identifiers & invalid/missing mappings
+    topic_res_ids: dict[str, list[str]] = defaultdict(list)
+    for r in all_res:
+        topic_res_ids[canonical_topic(r.topic)].append(r.id)
+    duplicate_resource_ids = [
+        {"topic": t, "resource_ids": rids}
+        for t, rids in topic_res_ids.items()
+        if len(rids) > 1
+    ]
+
+    valid_res_ids = {r.id for r in all_res}
+    all_mappings = db.query(ResourceTopicMapping).all()
+    mapped_res_ids = {m.resource_id for m in all_mappings}
+    invalid_or_missing_mappings = [
+        {"issue": "missing_mapping_for_resource", "resource_id": r.id}
+        for r in all_res
+        if r.id not in mapped_res_ids
+    ] + [
+        {"issue": "orphan_mapping_resource", "mapping_id": m.id, "resource_id": m.resource_id}
+        for m in all_mappings
+        if m.resource_id not in valid_res_ids
+    ]
+
+    covered_cnt = len(direct_topics) + len(alias_topics)
     return {
-        "total_exam_topics": len(epq_topics),
+        "total_distinct_exam_topics": len(all_epq_topics),
+        "excluded_placeholder_topics": excluded_placeholders,
+        "valid_exam_topics_count": len(valid_epq_topics),
         "curated_lessons_total": len(CURATED_LESSONS),
-        "exam_topics_with_curated_lesson": curated_cnt,
-        "coverage_pct": round((curated_cnt / len(epq_topics)) * 100.0, 1) if epq_topics else 0.0,
+        "topics_with_direct_lesson_count": len(direct_topics),
+        "topics_with_direct_lesson": direct_topics,
+        "topics_covered_via_alias_count": len(alias_topics),
+        "topics_covered_via_alias": alias_topics,
+        "uncovered_topics_count": len(uncovered_topics),
+        "uncovered_topics": uncovered_topics,
+        "exam_topics_with_curated_lesson": covered_cnt,
+        "coverage_pct": round((covered_cnt / len(valid_epq_topics)) * 100.0, 1) if valid_epq_topics else 0.0,
+        "duplicate_resource_ids": duplicate_resource_ids,
+        "invalid_or_missing_mappings": invalid_or_missing_mappings,
         "topics": items,
     }

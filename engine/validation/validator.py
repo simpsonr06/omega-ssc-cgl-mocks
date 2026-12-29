@@ -235,6 +235,20 @@ def validate_question(q: dict[str, Any]) -> tuple[bool, str]:
         if any(len(o) > 120 for o in opts):
             return False, "cloze_option_passage_spill"
 
+    # Reject Quant questions with misaligned English/non-numeric options (DEF-010)
+    sec_low = (q.get("section") or q.get("section_id") or "").lower()
+    if sec_low in ("quantitative_aptitude", "mathematical_abilities", "maths"):
+        if any(o.lower() in ("no improvement", "no error", "no correction") for o in opts):
+            return False, "quant_option_mismatch"
+        is_ds = "statement" in stem.lower() or any("statement" in o.lower() for o in opts)
+        if not is_ds and re.search(r"\b(?:by what per\s*cent|what percent|find the value of|how many)\b", stem, re.IGNORECASE):
+            if not any(re.search(r"\d", o) for o in opts):
+                return False, "quant_non_numeric_options"
+        expl_text = (q.get("detailed_explanation") or "").strip()
+        m_ans = re.search(r"Answer:\s*\(\d+\)\s*([0-9]+(?:\.[0-9]+)?%?)", expl_text, re.IGNORECASE)
+        if m_ans and not re.search(r"\d", opts[ANS_TO_IDX[q["correct_answer"]]]):
+            return False, "explanation_option_mismatch"
+
     # 2. Check no Devanagari leakage, Telegram watermarks, disputed answers, ▲, or garbled equations
     for txt in [stem] + opts:
         if _GARBLED_EQ_RE.search(txt):

@@ -102,11 +102,11 @@ def compute_batch_performance(db: Session, batch: Batch) -> dict[str, Any]:
             for tb in json.loads(latest.topic_breakdown_json):
                 topic_agg.setdefault(tb["topic"], []).append(float(tb["accuracy_pct"]))
 
-    weak_freq: dict[str, int] = {}
+    weak_freq: dict[str, set[int]] = {}
     for w in weak_all:
-        weak_freq[w.topic] = weak_freq.get(w.topic, 0) + 1
+        weak_freq.setdefault(w.topic, set()).add(w.user_id)
     common_weak = sorted(
-        [{"topic": t, "affected_students": cnt} for t, cnt in weak_freq.items()],
+        [{"topic": t, "affected_students": len(uids)} for t, uids in weak_freq.items()],
         key=lambda x: -x["affected_students"],
     )
 

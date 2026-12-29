@@ -680,6 +680,31 @@ export default function App() {
                 </div>
               )}
 
+              {an.overall_topic_mastery && an.overall_topic_mastery.length > 0 && (
+                <div className="card">
+                  <h3 style={{ marginTop: 0 }}>Overall Cross-Tier Topic Mastery</h3>
+                  <table>
+                    <thead><tr><th>Topic</th><th>Subject</th><th>Tiers</th><th>Acc %</th><th>Mastery</th></tr></thead>
+                    <tbody>
+                      {an.overall_topic_mastery.map((ot: any, i: number) => (
+                        <tr key={i}>
+                          <td><strong>{ot.topic}</strong></td>
+                          <td>{ot.subject}</td>
+                          <td style={{ fontSize: 12 }}>{(ot.tiers_assessed || []).join(", ")}</td>
+                          <td><strong>{ot.accuracy_pct}%</strong> ({ot.correct}/{ot.correct + ot.wrong} across {ot.total_attempts} attempt{ot.total_attempts === 1 ? "" : "s"})</td>
+                          <td>
+                            <MasteryBadge status={ot.mastery_status} />
+                            {ot.classification_reason && (
+                              <div style={{ fontSize: 11, color: "var(--slate)", marginTop: 3 }}>{ot.classification_reason}</div>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
               <div className="card">
                 <h3 style={{ marginTop: 0 }}>Topic-Wise Accuracy &amp; Mastery Progression</h3>
                 <table>

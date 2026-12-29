@@ -43,6 +43,12 @@ TOPIC_ALIASES: dict[str, str] = {
     "order, ranking & seating": "Order, Ranking & Seating",
     "polity": "Polity & Constitution",
     "polity & constitution": "Polity & Constitution",
+    "lcm & hcf": "Number System",
+    "mensuration 2d": "Mensuration",
+    "mensuration 3d": "Mensuration",
+    "partnership": "Ratio, Proportion & Mixture",
+    "height & distance": "Trigonometry",
+    "heights & distances": "Trigonometry",
 }
 
 
@@ -670,6 +676,83 @@ CURATED_LESSONS: list[dict[str, Any]] = [
         ["Ransomware encrypts user files and demands payment for the decryption key."],
         ["Confusing a Worm (network self-propagating) with a Trojan (social engineering disguise)."],
         ["Look for 'self-replicating without host' -> Worm; 'disguised useful program' -> Trojan."],
+    ),
+
+    # --- Additional High-Frequency Tier-I & Tier-II Topics (6) ---
+    _lesson(
+        "res_quant_coord", "Quantitative Aptitude", "quantitative_aptitude",
+        "Coordinate Geometry", "Distance, Slope & Lines", "Coordinate Geometry: Distance, Section & Linear Equations",
+        "Coordinate geometry connects algebraic equations to 2D points, lines, and triangle areas on the Cartesian plane.",
+        [
+            "Distance = sqrt((x2 - x1)^2 + (y2 - y1)^2); Midpoint = ((x1+x2)/2, (y1+y2)/2)",
+            "Section formula (m:n): ((m*x2 + n*x1)/(m+n), (m*y2 + n*y1)/(m+n))",
+            "Slope m = (y2 - y1)/(x2 - x1); Parallel lines: m1 = m2; Perpendicular: m1 * m2 = -1",
+            "Triangle area = 0.5 * |x1(y2 - y3) + x2(y3 - y1) + x3(y1 - y2)|",
+        ],
+        ["Example: Line 3x + 4y = 12 meets axes at (4, 0) and (0, 3); triangle area with origin = 0.5 * 4 * 3 = 6 sq units."],
+        ["Using m1 * m2 = 1 instead of -1 for perpendicular lines.", "Forgetting absolute value in triangle area."],
+        ["Check x-intercept (put y=0) and y-intercept (put x=0) immediately for line-axis triangle areas. Practice 5 mixed line-intersection items."],
+    ),
+    _lesson(
+        "res_quant_stats_prob", "Quantitative Aptitude", "quantitative_aptitude",
+        "Statistics & Probability", "Mean, Median, Mode & Probability", "Statistics (Mean, Median, Mode, SD) & Probability",
+        "Statistics summarizes central tendency and dispersion; probability measures favorable outcomes over equally likely sample space.",
+        [
+            "Empirical relation: Mode = 3 * Median - 2 * Mean",
+            "Variance = sum((x_i - Mean)^2) / N; Standard Deviation (SD) = sqrt(Variance)",
+            "Probability P(E) = n(E) / n(S); P(E) + P(not E) = 1",
+        ],
+        ["Example: If Median = 24 and Mean = 21, Mode = 3(24) - 2(21) = 72 - 42 = 30."],
+        ["Computing Median without sorting the dataset in ascending order first.", "Confusing Variance with Standard Deviation."],
+        ["For symmetric or consecutive sequences, Mean = Median. Practice 5 empirical-relation and dice/card probability items."],
+    ),
+    _lesson(
+        "res_reasoning_cal_clock", "Reasoning", "reasoning",
+        "Calendar & Clock", "Day of Week & Clock Angle", "Calendar Odd Days & Clock Angle Formulas",
+        "Calendar problems count odd days modulo 7; clock problems track the relative 5.5 deg/min angular speed between hands.",
+        [
+            "Odd days: 100 yrs = 5, 200 yrs = 3, 300 yrs = 1, 400 yrs = 0 (leap century divisible by 400)",
+            "Clock angle = |30*H - 5.5*M| degrees (take 360 - angle if reflex is not asked)",
+            "Hands coincide every 65 5/11 minutes (11 times in 12 hours, 22 times in 24 hours)",
+        ],
+        ["Example: Angle at 3:40 = |30(3) - 5.5(40)| = |90 - 220| = 130 deg."],
+        ["Treating 1900 or 2100 as leap years (century years must be divisible by 400)."],
+        ["For same-date next year, add +1 day (or +2 if Feb 29 falls in between). Practice 5 angle and odd-day items."],
+    ),
+    _lesson(
+        "res_reasoning_dict", "Reasoning", "reasoning",
+        "Dictionary & Word Formation", "Dictionary Order & Word Formation", "Dictionary Sequencing & Letter Availability",
+        "Dictionary order compares words character by character from left to right; word formation checks letter counts.",
+        [
+            "Compare first differing character position using A=1..Z=26",
+            "Word formation ('cannot be formed'): any extra letter or count exceeding source word disqualifies it",
+        ],
+        ["Example: Among 'Print', 'Price', 'Pride', 'Prime': 'Pri' matches, 4th letters c < d < m < n => Price, Pride, Prime, Print."],
+        ["Reusing a letter twice when the source word contains it only once."],
+        ["Check only the last 1-2 options in dictionary questions once the first or last word is uniquely fixed. Practice 5 speed drills."],
+    ),
+    _lesson(
+        "res_reasoning_matrix", "Reasoning", "reasoning",
+        "Missing Number / Matrix", "Grid/Table Pattern", "Missing Number Grids, Circles & Matrices",
+        "Identify consistent row-wise or column-wise arithmetic/power rules linking two cells to the third cell.",
+        [
+            "Common rules: (A * B) +- C, A^2 + B^2, (A + B) * k, or digit-sum operations",
+        ],
+        ["Example: Row [4, 7, 39] and [5, 6, 41] -> pattern A*B + (A+B) = 4*7+11=39, 5*6+11=41."],
+        ["Fitting a rule to Row 1 without verifying it holds identically on Row 2."],
+        ["Compare row magnitudes: if one column is much larger than the other two, apply operations on the smaller two to produce the largest. Practice 5 grid puzzles."],
+    ),
+    _lesson(
+        "res_ga_comp_tech", "General Awareness", "general_awareness",
+        "Computer & Technology", "Hardware, Internet & Digital India", "Computer Fundamentals, Internet & Digital Technology",
+        "Tier-I General Awareness tests foundational hardware/software terms, internet protocols, web browsers, and Indian IT/digital initiatives.",
+        [
+            "URL = Uniform Resource Locator; HTTP/HTTPS = Hypertext Transfer Protocol (Secure); DNS = Domain Name System",
+            "Primary memory: RAM (volatile) & ROM (non-volatile); Secondary: SSD/HDD",
+        ],
+        ["Example: UPI (Unified Payments Interface) is developed by NPCI; DNS translates domain names to IP addresses."],
+        ["Confusing browser (Chrome/Firefox) with search engine (Google/Bing) or OS (Windows/Linux)."],
+        ["Eliminate non-hardware options when asked for physical/peripheral components. Practice 5 GA technology MCQs."],
     ),
 ]
 
