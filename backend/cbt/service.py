@@ -11,6 +11,11 @@ from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from backend.analytics.engine import (
+    generate_recommendations_for_attempt,
+    record_attempt_question_performance,
+    recompute_student_mastery,
+)
 from backend.analytics.service import compute_attempt_analytics
 from backend.core.models import (
     AttemptResponse,
@@ -201,6 +206,11 @@ def finalize_attempt(
             return existing_res
         raise
     db.refresh(res)
+    record_attempt_question_performance(db, attempt, questions, resp_map, cfg)
+    recompute_student_mastery(db, attempt.user_id, attempt.tenant_id, latest_attempt_id=attempt.id)
+    attempt_user = db.get(User, attempt.user_id)
+    if attempt_user:
+        generate_recommendations_for_attempt(db, attempt_user, attempt.id)
     log_audit(
         db,
         attempt.tenant_id,

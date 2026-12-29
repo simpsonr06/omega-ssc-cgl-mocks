@@ -318,3 +318,162 @@ class BackgroundJob(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
+
+class TopicTaxonomy(Base):
+    __tablename__ = "topic_taxonomy"
+    __table_args__ = (UniqueConstraint("section_id", "topic", "subtopic", name="uq_taxonomy_node"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    subject: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    section_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    topic: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    subtopic: Mapped[str] = mapped_column(String(120), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class QuestionClassificationOverride(Base):
+    __tablename__ = "question_classification_overrides"
+    __table_args__ = (UniqueConstraint("paper_id", "qno", name="uq_q_class_override"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    paper_id: Mapped[str] = mapped_column(ForeignKey("exam_papers.id"), nullable=False, index=True)
+    qno: Mapped[int] = mapped_column(Integer, nullable=False)
+    section_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    subject: Mapped[str] = mapped_column(String(80), nullable=False)
+    topic: Mapped[str] = mapped_column(String(120), nullable=False)
+    subtopic: Mapped[str] = mapped_column(String(120), nullable=False)
+    difficulty: Mapped[str] = mapped_column(String(32), default="moderate", nullable=False)
+    classified_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class QuestionPerformanceRecord(Base):
+    __tablename__ = "question_performance_records"
+    __table_args__ = (
+        UniqueConstraint("attempt_id", "qno", name="uq_qperf_attempt_qno"),
+        Index("ix_qperf_user_topic", "user_id", "section_id", "topic"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    paper_id: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    attempt_id: Mapped[str] = mapped_column(ForeignKey("exam_attempts.id"), nullable=False, index=True)
+    qno: Mapped[int] = mapped_column(Integer, nullable=False)
+    section_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    subject: Mapped[str] = mapped_column(String(80), nullable=False)
+    topic: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    subtopic: Mapped[str] = mapped_column(String(120), nullable=False)
+    difficulty: Mapped[str] = mapped_column(String(32), nullable=False)
+    selected_answer: Mapped[str | None] = mapped_column(String(1), nullable=True)
+    correct_answer: Mapped[str] = mapped_column(String(1), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)  # correct | incorrect | unattempted
+    marks_awarded: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    negative_marks: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    time_spent_sec: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    explanation_ref: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class StudentTopicMastery(Base):
+    __tablename__ = "student_topic_mastery"
+    __table_args__ = (UniqueConstraint("user_id", "section_id", "topic", "subtopic", name="uq_user_topic_mastery"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    section_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    subject: Mapped[str] = mapped_column(String(80), nullable=False)
+    topic: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    subtopic: Mapped[str] = mapped_column(String(120), default="__all__", nullable=False)
+    total_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    total_questions: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    correct_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    wrong_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    unattempted_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    accuracy_pct: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    avg_time_sec: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    marks_obtained: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    mastery_status: Mapped[str] = mapped_column(String(32), default="not_assessed", nullable=False)
+    trend_delta_pct: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    practice_sessions_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    retest_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    last_assessed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class WeaknessRecord(Base):
+    __tablename__ = "weakness_records"
+    __table_args__ = (UniqueConstraint("attempt_id", "section_id", "topic", "subtopic", name="uq_weakness_attempt_topic"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    attempt_id: Mapped[str] = mapped_column(ForeignKey("exam_attempts.id"), nullable=False, index=True)
+    section_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    subject: Mapped[str] = mapped_column(String(80), nullable=False)
+    topic: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    subtopic: Mapped[str] = mapped_column(String(120), default="__all__", nullable=False)
+    error_pattern: Mapped[str] = mapped_column(String(64), nullable=False)
+    confidence: Mapped[str] = mapped_column(String(24), default="medium", nullable=False)
+    evidence: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    sample_size: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    accuracy_pct: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="active", nullable=False)  # active | improving | resolved
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class LearningResource(Base):
+    __tablename__ = "learning_resources"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    subject: Mapped[str] = mapped_column(String(80), nullable=False)
+    section_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    topic: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    subtopic: Mapped[str] = mapped_column(String(120), default="__all__", nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    resource_type: Mapped[str] = mapped_column(String(32), default="lesson", nullable=False)  # lesson | study_pdf | formula_sheet
+    concept_explanation: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    formulas_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    worked_examples_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    common_mistakes_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    shortcuts_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    pdf_path: Mapped[str | None] = mapped_column(String(400), nullable=True)
+    is_verified: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    source_ref: Mapped[str] = mapped_column(String(200), default="OMEGA SRI Verified Bank", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class ResourceTopicMapping(Base):
+    __tablename__ = "resource_topic_mappings"
+    __table_args__ = (UniqueConstraint("resource_id", "section_id", "topic", "subtopic", name="uq_res_topic_map"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    resource_id: Mapped[str] = mapped_column(ForeignKey("learning_resources.id"), nullable=False, index=True)
+    section_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    topic: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    subtopic: Mapped[str] = mapped_column(String(120), default="__all__", nullable=False)
+    priority: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+
+
+class StudyRecommendation(Base):
+    __tablename__ = "study_recommendations"
+    __table_args__ = (UniqueConstraint("user_id", "attempt_id", "section_id", "topic", name="uq_study_rec_attempt_topic"),)
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    attempt_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    weakness_id: Mapped[int | None] = mapped_column(ForeignKey("weakness_records.id"), nullable=True)
+    resource_id: Mapped[str | None] = mapped_column(ForeignKey("learning_resources.id"), nullable=True)
+    study_package_id: Mapped[str | None] = mapped_column(ForeignKey("study_packages.id"), nullable=True)
+    section_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    topic: Mapped[str] = mapped_column(String(120), nullable=False)
+    subtopic: Mapped[str] = mapped_column(String(120), default="__all__", nullable=False)
+    reason: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="recommended", nullable=False)  # recommended | viewed | completed
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+

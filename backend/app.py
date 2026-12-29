@@ -17,6 +17,8 @@ if str(ENGINE_ROOT) not in sys.path:
     sys.path.insert(0, str(ENGINE_ROOT))
 
 from backend.admin.router import router as admin_router
+from backend.analytics.engine import sync_learning_resources, sync_topic_taxonomy
+from backend.analytics.router import router as analytics_router
 from backend.cbt.router import router as cbt_router
 from backend.core.auth_router import router as auth_router
 from backend.core.config import settings
@@ -35,6 +37,8 @@ def bootstrap_v3() -> None:
         ensure_default_tenant(db)
         sync_exam_configs(db)
         seed_existing_omega_papers(db)
+        sync_topic_taxonomy(db)
+        sync_learning_resources(db)
     finally:
         db.close()
 
@@ -74,6 +78,7 @@ async def auth_rate_limit_middleware(request: Request, call_next):
 app.include_router(auth_router)
 app.include_router(exams_router)
 app.include_router(cbt_router)
+app.include_router(analytics_router)
 app.include_router(study_router)
 app.include_router(practice_router)
 app.include_router(portal_router)

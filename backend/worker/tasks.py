@@ -15,7 +15,17 @@ from sqlalchemy.orm import Session
 
 from backend.core.config import settings
 from backend.core.database import SessionLocal
-from backend.core.models import AttemptResult, BackgroundJob, Batch, BatchMembership, User
+from backend.core.models import (
+    AttemptResult,
+    BackgroundJob,
+    Batch,
+    BatchMembership,
+    PracticeSession,
+    StudentTopicMastery,
+    StudyPackage,
+    User,
+    WeaknessRecord,
+)
 from backend.worker.celery_app import celery_app
 from engine.publishing.omega_publisher import OMEGA_THEMES, _fmt, _register_fonts
 
@@ -33,20 +43,72 @@ def compute_batch_performance(db: Session, batch: Batch) -> dict[str, Any]:
 
     student_rows = []
     topic_agg: dict[str, list[float]] = {}
+    mastery_all = (
+        db.query(StudentTopicMastery)
+        .filter(
+            StudentTopicMastery.user_id.in_(student_ids),
+            StudentTopicMastery.tenant_id == batch.tenant_id,
+            StudentTopicMastery.subtopic == "__all__",
+        )
+        .all()
+    ) if student_ids else []
+    pkgs_all = (
+        db.query(StudyPackage)
+        .filter(StudyPackage.user_id.in_(student_ids), StudyPackage.tenant_id == batch.tenant_id)
+        .all()
+    ) if student_ids else []
+    prac_all = (
+        db.query(PracticeSession)
+        .filter(
+            PracticeSession.user_id.in_(student_ids),
+            PracticeSession.tenant_id == batch.tenant_id,
+            PracticeSession.status == "submitted",
+        )
+        .all()
+    ) if student_ids else []
+    weak_all = (
+        db.query(WeaknessRecord)
+        .filter(
+            WeaknessRecord.user_id.in_(student_ids),
+            WeaknessRecord.tenant_id == batch.tenant_id,
+            WeaknessRecord.status == "active",
+        )
+        .all()
+    ) if student_ids else []
+
     for uid in student_ids:
         u = students.get(uid)
         u_res = [r for r in results if r.user_id == uid]
         latest = u_res[0] if u_res else None
+        prev = u_res[1] if len(u_res) >= 2 else None
+        score_delta = round(latest.total_score - prev.total_score, 2) if (latest and prev) else None
+        u_mast = [m for m in mastery_all if m.user_id == uid]
+        u_pkgs = [p for p in pkgs_all if p.user_id == uid]
+        u_prac = [p for p in prac_all if p.user_id == uid]
         student_rows.append({
             "user_id": uid,
             "full_name": u.full_name if u else f"User {uid}",
             "attempts_count": len(u_res),
             "latest_score": latest.total_score if latest else None,
             "latest_max": latest.max_score if latest else None,
+            "score_delta": score_delta,
+            "study_packages_total": len(u_pkgs),
+            "study_packages_completed": sum(1 for p in u_pkgs if p.is_completed),
+            "practice_sessions_count": len(u_prac),
+            "mastered_topics": sum(1 for m in u_mast if m.mastery_status in ("proficient", "mastered")),
+            "weak_topics": sum(1 for m in u_mast if m.mastery_status == "weak"),
         })
         if latest:
             for tb in json.loads(latest.topic_breakdown_json):
                 topic_agg.setdefault(tb["topic"], []).append(float(tb["accuracy_pct"]))
+
+    weak_freq: dict[str, int] = {}
+    for w in weak_all:
+        weak_freq[w.topic] = weak_freq.get(w.topic, 0) + 1
+    common_weak = sorted(
+        [{"topic": t, "affected_students": cnt} for t, cnt in weak_freq.items()],
+        key=lambda x: -x["affected_students"],
+    )
 
     weak_summary = sorted(
         [{"topic": t, "avg_accuracy_pct": round(sum(v) / len(v), 1), "samples": len(v)} for t, v in topic_agg.items()],
@@ -59,6 +121,7 @@ def compute_batch_performance(db: Session, batch: Batch) -> dict[str, Any]:
         "total_completed_attempts": len(results),
         "students": student_rows,
         "topic_summary": weak_summary[:10],
+        "common_weak_topics": common_weak[:10],
     }
 
 

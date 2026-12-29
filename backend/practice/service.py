@@ -10,6 +10,7 @@ from typing import Any
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from backend.analytics.engine import recompute_student_mastery
 from backend.core.models import (
     AttemptResponse,
     AttemptResult,
@@ -61,6 +62,15 @@ def create_practice_session(
 
     candidates: list[dict[str, Any]] = []
     seen_texts: set[str] = set()
+    recent_q_rows = (
+        db.query(PracticeSessionQuestion.question_text)
+        .join(PracticeSession, PracticeSession.id == PracticeSessionQuestion.session_id)
+        .filter(PracticeSession.user_id == user.id, PracticeSession.tenant_id == user.tenant_id)
+        .order_by(PracticeSession.created_at.desc())
+        .limit(80)
+        .all()
+    )
+    recently_seen_texts = {r[0][:120] for r in recent_q_rows}
 
     # 1. Reintroduce previously missed questions from source_attempt_id if available
     if source_attempt_id:
@@ -113,10 +123,19 @@ def create_practice_session(
     for t in topics_to_fetch:
         fetched = fetch_verified_explained_questions(topic=t, subtopic=subtopic, limit=count * 2)
         for q in fetched:
-            if q["question_text"][:120] in seen_texts:
+            key = q["question_text"][:120]
+            if key in seen_texts or key in recently_seen_texts:
                 continue
-            seen_texts.add(q["question_text"][:120])
+            seen_texts.add(key)
             candidates.append(q)
+    if len(candidates) < 3:
+        for t in topics_to_fetch:
+            for q in fetch_verified_explained_questions(topic=t, subtopic=subtopic, limit=count * 2):
+                key = q["question_text"][:120]
+                if key in seen_texts:
+                    continue
+                seen_texts.add(key)
+                candidates.append(q)
 
     if len(candidates) < 3:
         raise HTTPException(status_code=422, detail=f"Insufficient verified questions for practice (found {len(candidates)}).")
@@ -142,6 +161,10 @@ def create_practice_session(
     rng.shuffle(leftover)
     while len(picked) < target_n and leftover:
         picked.append(leftover.pop())
+
+    # Order progressively from foundational (easy) -> moderate -> difficult
+    diff_order = {"easy": 0, "moderate": 1, "difficult": 2, "hard": 2}
+    picked.sort(key=lambda q: diff_order.get((q.get("difficulty") or "moderate").lower(), 1))
 
     sess_id = uuid.uuid4().hex[:16]
     sess = PracticeSession(
@@ -272,6 +295,7 @@ def submit_practice_session(
     sess.submitted_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(sess)
+    recompute_student_mastery(db, user.id, user.tenant_id)
     log_audit(db, user.tenant_id, user.id, "practice_session_submitted", "practice_session", sess.id, {"accuracy_pct": acc})
     return sess
 

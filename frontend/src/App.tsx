@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api, downloadAuthedPdf, getToken, setToken } from "./api";
+import { DonutChart, MasteryBadge, SubjectBarChart, TimeAccuracyScatter, TrendLineChart } from "./components/AnalyticsCharts";
 
 type View = "auth" | "catalog" | "instructions" | "cbt" | "result" | "learning" | "study_view" | "practice" | "institute" | "admin";
 
@@ -35,6 +36,12 @@ export default function App() {
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [resultData, setResultData] = useState<any>(null);
   const [dashboard, setDashboard] = useState<any>(null);
+  const [analyticsData, setAnalyticsData] = useState<any>(null);
+  const [anExam, setAnExam] = useState<string>("");
+  const [anSubject, setAnSubject] = useState<string>("");
+  const [anAttempt, setAnAttempt] = useState<string>("");
+  const [anFrom, setAnFrom] = useState<string>("");
+  const [anTo, setAnTo] = useState<string>("");
   const [studyPkg, setStudyPkg] = useState<any>(null);
   const [practiceSess, setPracticeSess] = useState<any>(null);
   const [practiceAns, setPracticeAns] = useState<Record<number, "A" | "B" | "C" | "D" | null>>({});
@@ -55,6 +62,8 @@ export default function App() {
   const [assignPaperSel, setAssignPaperSel] = useState<Record<string, string>>({});
   const [assignDueSel, setAssignDueSel] = useState<Record<string, string>>({});
   const [portalMsg, setPortalMsg] = useState<string | null>(null);
+  const [unclassifiedData, setUnclassifiedData] = useState<any>(null);
+  const [classEdits, setClassEdits] = useState<Record<string, { topic: string; subtopic: string }>>({});
   const [adminData, setAdminData] = useState<any>(null);
   const qEnteredAt = useRef<number>(Date.now());
 
@@ -113,6 +122,7 @@ export default function App() {
     setInstFaculty(fac);
     setPapers(p);
     setBatchPerf(null);
+    api.unclassifiedQuestions(8).then(setUnclassifiedData).catch(() => setUnclassifiedData(null));
     setView("institute");
   }
 
@@ -247,10 +257,18 @@ export default function App() {
     setView("result");
   }
 
-  async function openLearningDashboard() {
+  async function openLearningDashboard(overrides?: { exam_id?: string; subject?: string; attempt_id?: string; date_from?: string; date_to?: string }) {
     setErr(null);
-    const d = await api.getLearningDashboard();
+    const f = {
+      exam_id: overrides?.exam_id !== undefined ? overrides.exam_id : anExam,
+      subject: overrides?.subject !== undefined ? overrides.subject : anSubject,
+      attempt_id: overrides?.attempt_id !== undefined ? overrides.attempt_id : anAttempt,
+      date_from: overrides?.date_from !== undefined ? overrides.date_from : anFrom,
+      date_to: overrides?.date_to !== undefined ? overrides.date_to : anTo,
+    };
+    const [d, an] = await Promise.all([api.getLearningDashboard(), api.analyticsOverview(f)]);
     setDashboard(d);
+    setAnalyticsData(an);
     setView("learning");
   }
 
@@ -456,7 +474,7 @@ export default function App() {
           <div className="brand">OMEGA SRI <span>RESULTS</span></div>
           <div style={{ display: "flex", gap: 8 }}>
             <button className="btn btn-accent" onClick={() => handleGenerateStudy(resultData.attempt_id)}>Generate Study Packages</button>
-            <button className="btn" onClick={openLearningDashboard}>Learning Dashboard</button>
+            <button className="btn" onClick={() => openLearningDashboard()}>Learning Dashboard</button>
             <button className="btn" onClick={() => loadCatalog()}>← Exam Library</button>
           </div>
         </div>
@@ -547,15 +565,152 @@ export default function App() {
   }
 
   if (view === "learning" && dashboard) {
+    const an = analyticsData;
+    const sum = an?.summary;
     return (
       <>
         <div className="topbar">
-          <div className="brand">OMEGA SRI <span>LEARNING</span></div>
-          <button className="btn" onClick={() => loadCatalog()}>← Exam Library</button>
+          <div className="brand">OMEGA SRI <span>PERFORMANCE &amp; LEARNING</span></div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="btn btn-accent" onClick={() => openLearningDashboard()}>Refresh Analytics</button>
+            <button className="btn" onClick={() => loadCatalog()}>← Exam Library</button>
+          </div>
         </div>
         <div className="container">
+          {an && (
+            <div className="card">
+              <h3 style={{ marginTop: 0 }}>Analytics Filters</h3>
+              <div className="grid-4">
+                <select value={anExam} onChange={(e) => { setAnExam(e.target.value); openLearningDashboard({ exam_id: e.target.value }); }}>
+                  <option value="">All Exams</option>
+                  {(an.available_filters?.exams || []).map((ex: any) => <option key={ex.paper_id} value={ex.paper_id}>{ex.title}</option>)}
+                </select>
+                <select value={anSubject} onChange={(e) => { setAnSubject(e.target.value); openLearningDashboard({ subject: e.target.value }); }}>
+                  <option value="">All Subjects</option>
+                  {(an.available_filters?.subjects || []).map((s: string) => <option key={s} value={s}>{s}</option>)}
+                </select>
+                <select value={anAttempt} onChange={(e) => { setAnAttempt(e.target.value); openLearningDashboard({ attempt_id: e.target.value }); }}>
+                  <option value="">All Attempts</option>
+                  {(an.available_filters?.attempts || []).map((a: any) => <option key={a.attempt_id} value={a.attempt_id}>{a.label}</option>)}
+                </select>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <input type="date" value={anFrom} onChange={(e) => { setAnFrom(e.target.value); openLearningDashboard({ date_from: e.target.value }); }} />
+                  <button className="btn" onClick={() => {
+                    setAnExam(""); setAnSubject(""); setAnAttempt(""); setAnFrom(""); setAnTo("");
+                    openLearningDashboard({ exam_id: "", subject: "", attempt_id: "", date_from: "", date_to: "" });
+                  }}>Reset</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {an && !an.has_data && (
+            <div className="card">
+              <h3 style={{ marginTop: 0 }}>No Performance Data Yet</h3>
+              <p>Complete at least one timed CBT mock exam to unlock visual analytics, topic mastery tracking, personalized study lessons, and adaptive retests.</p>
+              <button className="btn btn-primary" onClick={() => loadCatalog()}>Go to Exam Library →</button>
+            </div>
+          )}
+
+          {an && an.has_data && sum && (
+            <>
+              <div className="grid-4" style={{ marginBottom: 16 }}>
+                <div className="stat-box"><div className="stat-val">{sum.overall_accuracy_pct}%</div><div className="stat-lbl">Overall Accuracy ({sum.total_attempts} Attempts)</div></div>
+                <div className="stat-box"><div className="stat-val">{sum.avg_score} / {sum.best_score}</div><div className="stat-lbl">Avg Score / Best Score</div></div>
+                <div className="stat-box"><div className="stat-val">{sum.avg_response_time_sec}s</div><div className="stat-lbl">Avg Solving Time</div></div>
+                <div className="stat-box"><div className="stat-val">{sum.practice_sessions} / {sum.retests_completed}</div><div className="stat-lbl">Practice Sets / Retests</div></div>
+              </div>
+
+              <div className="grid-2" style={{ marginBottom: 16 }}>
+                <div className="card">
+                  <h3 style={{ marginTop: 0 }}>Response Breakdown</h3>
+                  <DonutChart correct={sum.total_correct} wrong={sum.total_wrong} unattempted={sum.total_unattempted} />
+                </div>
+                <div className="card">
+                  <h3 style={{ marginTop: 0 }}>Subject-Wise Performance</h3>
+                  <SubjectBarChart items={an.subject_performance} />
+                </div>
+              </div>
+
+              <div className="grid-2" style={{ marginBottom: 16 }}>
+                <div className="card">
+                  <h3 style={{ marginTop: 0 }}>Performance Trend Across Attempts</h3>
+                  <TrendLineChart points={an.attempt_trends} />
+                </div>
+                <div className="card">
+                  <h3 style={{ marginTop: 0 }}>Time vs Accuracy (Per Topic)</h3>
+                  <TimeAccuracyScatter items={an.time_vs_accuracy} />
+                </div>
+              </div>
+
+              {an.recommendations && an.recommendations.length > 0 && (
+                <div className="card">
+                  <h3 style={{ marginTop: 0 }}>Recommended Lessons for Weak Topics</h3>
+                  <div className="grid-2">
+                    {an.recommendations.map((rc: any) => (
+                      <div key={rc.id} className="stat-box">
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <strong>{rc.topic}</strong>
+                          <span style={{ fontSize: 11, color: "var(--slate)" }}>{rc.status}</span>
+                        </div>
+                        <div style={{ fontSize: 12, color: "var(--slate)", margin: "4px 0 8px" }}>{rc.reason}</div>
+                        {rc.resource && (
+                          <div style={{ fontSize: 12, background: "#f8fafc", padding: 8, borderRadius: 6, marginBottom: 8 }}>
+                            <div><strong>{rc.resource.title}</strong></div>
+                            <div style={{ marginTop: 4 }}>{rc.resource.concept_explanation}</div>
+                            {rc.resource.formulas?.length > 0 && (
+                              <div style={{ marginTop: 4 }}><strong>Key Formula:</strong> {rc.resource.formulas[0]}</div>
+                            )}
+                            {rc.resource.shortcuts?.length > 0 && (
+                              <div style={{ marginTop: 4 }}><strong>Shortcut:</strong> {rc.resource.shortcuts[0]}</div>
+                            )}
+                          </div>
+                        )}
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                          <button className="btn btn-primary" onClick={() => launchPractice("topic", rc.topic, rc.attempt_id)}>
+                            Practice {rc.topic}
+                          </button>
+                          <button className="btn" onClick={async () => { await api.updateRecommendationStatus(rc.id, "completed"); openLearningDashboard(); }}>
+                            Mark Studied
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="card">
+                <h3 style={{ marginTop: 0 }}>Topic-Wise Accuracy &amp; Mastery Progression</h3>
+                <table>
+                  <thead><tr><th>Topic</th><th>Subject</th><th>Acc %</th><th>Avg Time</th><th>Marks</th><th>Mastery</th><th>Action</th></tr></thead>
+                  <tbody>
+                    {an.topic_accuracy.map((t: any, i: number) => (
+                      <tr key={i}>
+                        <td>{t.topic}</td>
+                        <td>{t.subject}</td>
+                        <td><strong>{t.accuracy_pct}%</strong> ({t.correct}/{t.correct + t.wrong})</td>
+                        <td>{t.avg_time_sec}s</td>
+                        <td>{t.marks_obtained}</td>
+                        <td>
+                          <MasteryBadge status={t.mastery_status} />
+                          {t.classification_reason && (
+                            <div style={{ fontSize: 11, color: "var(--slate)", marginTop: 3 }}>{t.classification_reason}</div>
+                          )}
+                        </td>
+                        <td>
+                          <button className="btn" onClick={() => launchPractice("topic", t.topic, dashboard.latest_attempt_id)}>Practice</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
           <div className="card">
-            <h2 style={{ marginTop: 0 }}>Personalized Learning Dashboard</h2>
+            <h3 style={{ marginTop: 0 }}>Weakness Diagnosis &amp; Targeted Practice</h3>
             {dashboard.weak_topics.length === 0 ? <p>Complete a timed mock exam to generate weakness diagnoses.</p> : (
               <div className="grid-2">
                 {dashboard.weak_topics.map((w: any, i: number) => (
@@ -625,7 +780,7 @@ export default function App() {
             <button className="btn btn-accent" onClick={async () => { await api.completeStudyPackage(studyPkg.id); openLearningDashboard(); }}>
               {studyPkg.is_completed ? "Completed ✓" : "Mark Completed"}
             </button>
-            <button className="btn" onClick={openLearningDashboard}>← Dashboard</button>
+            <button className="btn" onClick={() => openLearningDashboard()}>← Dashboard</button>
           </div>
         </div>
         <div className="container">
@@ -656,7 +811,7 @@ export default function App() {
       <>
         <div className="topbar">
           <div className="brand">OMEGA SRI <span>PRACTICE</span> · {practiceSess.topic_filter || "Mixed"} ({practiceSess.target_difficulty})</div>
-          <button className="btn" onClick={openLearningDashboard}>← Dashboard</button>
+          <button className="btn" onClick={() => openLearningDashboard()}>← Dashboard</button>
         </div>
         <div className="container">
           {practiceSess.status === "submitted" && (
@@ -826,12 +981,67 @@ export default function App() {
             <div className="card">
               <h3 style={{ marginTop: 0 }}>Batch Performance: {batchPerf.batch_name}</h3>
               <p>Enrolled: {batchPerf.enrolled_students} · Completed Attempts: {batchPerf.total_completed_attempts}</p>
+              {batchPerf.common_weak_topics && batchPerf.common_weak_topics.length > 0 && (
+                <div style={{ marginBottom: 12 }}>
+                  <strong>Common Weak Topics in Batch: </strong>
+                  {batchPerf.common_weak_topics.map((cw: any) => `${cw.topic} (${cw.affected_students} students)`).join(" · ")}
+                </div>
+              )}
               <table>
-                <thead><tr><th>Student</th><th>Attempts</th><th>Latest Score</th></tr></thead>
+                <thead><tr><th>Student</th><th>Attempts</th><th>Latest Score</th><th>Trend</th><th>Study / Practice</th><th>Mastered / Weak</th></tr></thead>
                 <tbody>
                   {batchPerf.students.map((s: any) => (
-                    <tr key={s.user_id}><td>{s.full_name}</td><td>{s.attempts_count}</td><td>{s.latest_score !== null ? `${s.latest_score}/${s.latest_max}` : "—"}</td></tr>
+                    <tr key={s.user_id}>
+                      <td>{s.full_name}</td>
+                      <td>{s.attempts_count}</td>
+                      <td>{s.latest_score !== null ? `${s.latest_score}/${s.latest_max}` : "—"}</td>
+                      <td>{s.score_delta !== null && s.score_delta !== undefined ? `${s.score_delta >= 0 ? "+" : ""}${s.score_delta}` : "—"}</td>
+                      <td>{s.study_packages_completed ?? 0}/{s.study_packages_total ?? 0} PDFs · {s.practice_sessions_count ?? 0} sets</td>
+                      <td>{s.mastered_topics ?? 0} mastered · {s.weak_topics ?? 0} weak</td>
+                    </tr>
                   ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {isAdmin && unclassifiedData && unclassifiedData.items && unclassifiedData.items.length > 0 && (
+            <div className="card">
+              <h3 style={{ marginTop: 0 }}>Unclassified Question Review</h3>
+              <p style={{ fontSize: 13, color: "var(--slate)" }}>
+                Unclassified Topic: <strong>{unclassifiedData.summary?.unclassified_topic_count ?? 0}</strong> · Unclassified Subtopic: <strong>{unclassifiedData.summary?.unclassified_subtopic_count ?? 0}</strong> · Overridden: <strong>{unclassifiedData.summary?.overridden_count ?? 0}</strong>
+              </p>
+              <table>
+                <thead><tr><th>Paper / Q#</th><th>Subject</th><th>Stem Preview</th><th>Assign Topic &amp; Subtopic</th><th>Action</th></tr></thead>
+                <tbody>
+                  {unclassifiedData.items.slice(0, 6).map((uq: any) => {
+                    const k = `${uq.paper_id}:${uq.qno}`;
+                    const ed = classEdits[k] || { topic: uq.topic, subtopic: uq.subtopic };
+                    return (
+                      <tr key={k}>
+                        <td><strong>{uq.paper_id}</strong><br />Q{uq.qno}</td>
+                        <td>{uq.subject}</td>
+                        <td style={{ fontSize: 12, maxWidth: 260 }}>{uq.question_text}</td>
+                        <td>
+                          <input placeholder="Topic" value={ed.topic} onChange={(e) => setClassEdits({ ...classEdits, [k]: { ...ed, topic: e.target.value } })} />
+                          <input placeholder="Subtopic" value={ed.subtopic} onChange={(e) => setClassEdits({ ...classEdits, [k]: { ...ed, subtopic: e.target.value } })} />
+                        </td>
+                        <td>
+                          <button className="btn btn-primary" onClick={async () => {
+                            setErr(null); setPortalMsg(null);
+                            try {
+                              await api.classifyQuestion({
+                                paper_id: uq.paper_id, qno: uq.qno, section_id: uq.section_id,
+                                subject: uq.subject, topic: ed.topic, subtopic: ed.subtopic, difficulty: uq.difficulty,
+                              });
+                              setPortalMsg(`Classified ${uq.paper_id} Q${uq.qno} as ${ed.topic} / ${ed.subtopic}`);
+                              const refreshed = await api.unclassifiedQuestions(8);
+                              setUnclassifiedData(refreshed);
+                            } catch (ex: any) { setErr(ex.message); }
+                          }}>Save</button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -876,7 +1086,7 @@ export default function App() {
       <div className="topbar">
         <div className="brand">OMEGA SRI <span>STUDENT</span> · {user?.full_name}</div>
         <div style={{ display: "flex", gap: 8 }}>
-          <button className="btn btn-accent" onClick={openLearningDashboard}>Learning Dashboard</button>
+          <button className="btn btn-accent" onClick={() => openLearningDashboard()}>Learning Dashboard</button>
           <button className="btn" onClick={() => { setToken(null); localStorage.removeItem("omega_v3_active_attempt"); setUser(null); setView("auth"); }}>Sign Out</button>
         </div>
       </div>

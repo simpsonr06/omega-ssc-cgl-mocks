@@ -97,5 +97,21 @@ export const api = {
   adminOverview: () => req<any>("/api/v1/admin/overview"),
   adminTenants: () => req<any[]>("/api/v1/admin/tenants"),
   adminAuditLogs: () => req<any[]>("/api/v1/admin/audit-logs"),
+  analyticsOverview: (params?: { exam_id?: string; subject?: string; date_from?: string; date_to?: string; attempt_id?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.exam_id) qs.set("exam_id", params.exam_id);
+    if (params?.subject) qs.set("subject", params.subject);
+    if (params?.date_from) qs.set("date_from", params.date_from);
+    if (params?.date_to) qs.set("date_to", params.date_to);
+    if (params?.attempt_id) qs.set("attempt_id", params.attempt_id);
+    const qstr = qs.toString();
+    return req<any>(`/api/v1/analytics/overview${qstr ? `?${qstr}` : ""}`);
+  },
+  analyticsResources: (topic?: string) => req<any[]>(`/api/v1/analytics/resources${topic ? `?topic=${encodeURIComponent(topic)}` : ""}`),
+  updateRecommendationStatus: (recId: string, status: "recommended" | "viewed" | "completed") =>
+    req<any>(`/api/v1/analytics/recommendations/${recId}/status?status=${status}`, { method: "POST" }),
+  unclassifiedQuestions: (limit = 10) => req<any>(`/api/v1/analytics/unclassified?limit=${limit}`),
+  classifyQuestion: (body: { paper_id: string; qno: number; section_id: string; subject: string; topic: string; subtopic: string; difficulty?: string }) =>
+    req<any>("/api/v1/analytics/classify-question", { method: "POST", body: JSON.stringify(body) }),
 };
 
